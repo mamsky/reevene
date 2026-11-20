@@ -382,7 +382,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
 
 ### W2 — CMS core
 
-- [ ] 17. Build the hardened upload pipeline (magic bytes → caps → sharp re-encode → variants)
+- [x] 17. Build the hardened upload pipeline (magic bytes → caps → sharp re-encode → variants)
   - **What to do**: `npm install sharp file-type`. Create `src/lib/upload.ts` exporting `async function processUpload(file: File, opts: { maxBytes?: number; maxDimension?: number } = {}): Promise<ProcessedImage>` where `ProcessedImage = { keyLarge: string; keySmall: string; width: number; height: number }`. Steps, in this exact order:
     1. Reject when `file.size > 5 * 1024 * 1024` **before** reading the buffer (return a typed `UploadError("TOO_LARGE")`).
     2. `const buf = Buffer.from(await file.arrayBuffer())`.
