@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Reevene — Katalog & CMS
 
-## Getting Started
+Situs katalog produk dengan panel admin (CMS) untuk mengelola produk, foto, banner, halaman, dan nomor WhatsApp tujuan pemesanan.
 
-First, run the development server:
+## Prasyarat
+
+- Node.js 22+
+- MySQL 8.4
+- Docker (untuk database lokal)
+
+## Memulai
 
 ```bash
+npm install
+cp .env.example .env    # lalu isi nilainya
+npm run db:migrate
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Tiga perintah, dijalankan dengan urutan ini. Urutannya penting.
 
-## Learn More
+| Perintah | Kapan dijalankan | Yang dilakukan |
+| --- | --- | --- |
+| `npm run db:generate` | **Hanya saat development**, setelah mengubah `src/lib/db/schema.ts` | Membaca schema Drizzle dan menulis file SQL baru ke `drizzle/`. Tidak menyentuh database. |
+| `npm run db:migrate` | **Setiap environment**, setiap kali ada file migrasi baru | Menjalankan migrasi yang belum diterapkan ke database. Aman dijalankan berulang: migrasi yang sudah lewat dicatat di tabel `__drizzle_migrations` dan dilewati. |
+| `npm run db:seed` | **Hanya saat boot pertama** | Mengisi data awal: akun admin, pengaturan situs, tiga halaman, langkah pemesanan, tautan sosial, kategori contoh, dan enam produk contoh. Idempoten. |
 
-To learn more about Next.js, take a look at the following resources:
+Alur lengkap dari nol:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run db:generate   # hanya jika drizzle/ belum ada isinya
+npm run db:migrate    # wajib, di setiap environment
+npm run db:seed       # sekali, saat database masih kosong
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`db:migrate` dipanggil eksplisit sebagai langkah sebelum aplikasi dijalankan — bukan saat `next build` dan bukan saat modul di-import. `drizzle-kit push` tidak dipakai di production karena ia menyamakan schema secara langsung tanpa mencatat riwayat migrasi.
 
-## Deploy on Vercel
+### Charset dan collation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Semua tabel memakai `utf8mb4` / `utf8mb4_0900_ai_ci`. Drizzle 0.45 belum punya opsi charset/collation di level tabel ([issue #638](https://github.com/drizzle-team/drizzle-orm/issues/638)), jadi pinning-nya dilakukan lewat migrasi SQL manual `drizzle/0001_explicit_utf8mb4.sql` agar tidak bergantung pada default server. Migrasi itu harus tetap ada.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Mengubah schema
+
+1. Ubah `src/lib/db/schema.ts`.
+2. `npm run db:generate` — periksa SQL yang dihasilkan di `drizzle/` sebelum commit.
+3. `npm run db:migrate` — terapkan ke database lokal.
+4. Commit file schema **dan** file migrasi barunya.
+
+## Perintah lain
+
+| Perintah | Keterangan |
+| --- | --- |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run test` | Unit test (Vitest) |
+| `npm run test:integration` | Test integrasi dengan database |
+| `npm run test:e2e` | Test end-to-end (Playwright) |
+| `npm run build` | Build production |
+
+## Variabel environment
+
+Semua variabel dibaca dan divalidasi sekali di `src/env.ts` saat boot. Jika ada yang tidak valid, aplikasi berhenti dengan pesan yang menyebutkan key mana yang salah. Lihat `.env.example` untuk daftar lengkap beserta komentarnya.
