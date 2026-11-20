@@ -171,7 +171,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `chore: scaffold next 16.4 app with strict typescript and tailwind v4`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 2. Add a fail-fast, Zod-validated environment module
+- [x] 2. Add a fail-fast, Zod-validated environment module
   - **What to do**: Create `src/env.ts` guarded by `import "server-only"`. Parse `process.env` with Zod and export a frozen typed object. Required keys: `DATABASE_URL` (must start `mysql://`), `BETTER_AUTH_SECRET` (min 32 chars), `BETTER_AUTH_URL` (valid URL), `APP_URL` (valid URL), `MEDIA_ROOT` (default `/data/media`), `NODE_ENV` (enum). Optional with production assertions: `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (min 32 chars; throw at import when `NODE_ENV === "production"` and absent), `SITE_TIMEZONE` (default `Asia/Jakarta`). On parse failure, throw an `Error` whose message lists every invalid key with the reason — never a bare Zod dump. Create `.env.example` documenting every key with a placeholder and a one-line comment; the WhatsApp number placeholder is `628000000000`. Add `import "server-only"` so a client import fails at build time.
   - **Must NOT do**: Do not expose any of these through `NEXT_PUBLIC_*`. Do not read `process.env` directly anywhere else in the codebase — every other module imports from `src/env.ts`. Do not add a dotenv load to this module (Next loads `.env` itself; the seed and migrate scripts load dotenv explicitly).
   - **Closes**: GAP-10
@@ -182,7 +182,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(env): validate configuration with zod and fail fast on boot`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 3. Wire the Drizzle ORM client and drizzle-kit configuration for MySQL 8.4
+- [x] 3. Wire the Drizzle ORM client and drizzle-kit configuration for MySQL 8.4
   - **What to do**: `npm install drizzle-orm mysql2 && npm install -D drizzle-kit`. Create `src/lib/db/index.ts`: build a `mysql2/promise` pool from `env.DATABASE_URL` with `connectionLimit: 10`, `waitForConnections: true`, `enableKeepAlive: true`, `timezone: "Z"`, `charset: "utf8mb4"`; wrap it in `drizzle({ client: pool, schema, mode: "default" })`; cache the pair on `globalThis` so hot reload does not leak pools in dev. Export `db` and `pool`. Create `drizzle.config.ts` with `dialect: "mysql"`, `schema: "./src/lib/db/schema.ts"`, `out: "./drizzle"`, `dbCredentials: { url: process.env.DATABASE_URL! }`, `strict: true`, `verbose: true`. Export the inferred types `type Db = typeof db`.
   - **Must NOT do**: Do not create a second connection pool anywhere. Do not use `mysql.createConnection` (single connection breaks under concurrency). Do not put business logic in this file.
   - **Closes**: GAP-2
@@ -193,7 +193,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(db): add drizzle client and drizzle-kit config for mysql 8.4`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 4. Define the complete database schema with relations, indexes, and constraints
+- [x] 4. Define the complete database schema with relations, indexes, and constraints
   - **What to do**: Create `src/lib/db/schema.ts` using `drizzle-orm/mysql-core`. Use `mysqlTable`, `varchar`, `text`, `int`, `boolean`, `timestamp`, `json`, `mysqlEnum`, `index`, `uniqueIndex`, `foreignKey`. Every table gets `id: varchar("id", { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID())` unless noted. Charset/collation on every table: `mysqlTable(..., (t) => [...], { charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci" })`. Tables and required columns:
     - `user` (Better Auth shape): `name`, `email` (unique), `emailVerified` bool, `image` nullable, `createdAt`, `updatedAt`, `role` varchar default `"user"`, `banned` bool default false, `banReason` nullable, `banExpires` nullable, `twoFactorEnabled` bool default false.
     - `session`: `expiresAt`, `token` (unique), `createdAt`, `updatedAt`, `ipAddress` nullable, `userAgent` nullable, `userId` FK → `user.id` cascade, `impersonatedBy` nullable.
@@ -220,7 +220,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(db): define full schema for cms, auth, and audit log`
   - **Recommended task executor category**: unspecified-high
 
-- [ ] 5. Build a migration pipeline that runs as an explicit pre-start step
+- [x] 5. Build a migration pipeline that runs as an explicit pre-start step
   - **What to do**: `npm run db:generate` writes SQL into `drizzle/`. Create `scripts/migrate.mjs` that loads `.env` via `dotenv/config`, creates a `mysql2` pool from `DATABASE_URL`, and calls `migrate(db, { migrationsFolder: "./drizzle" })` from `drizzle-orm/mysql2/migrator`, then closes the pool. It must log each applied migration tag and exit non-zero on failure. Add `dotenv` and `tsx` as devDependencies. Document in `README.md` the exact order: `db:generate` (dev only, produces SQL) → `db:migrate` (every environment) → `db:seed` (first boot only).
   - **Must NOT do**: Do not run migrations automatically at application import or inside `next build`. Do not use `drizzle-kit push` in production. Do not make the migration script idempotent by catching errors — the migrator tracks applied tags in `__drizzle_migrations` and must be allowed to fail loudly.
   - **Closes**: GAP-1, GAP-11
@@ -249,7 +249,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(db): add idempotent seed for admin, settings, pages, and sample catalog`
   - **Recommended task executor category**: unspecified-high
 
-- [ ] 7. Add shared Zod schemas, Rupiah/slug helpers, and the Vitest baseline
+- [x] 7. Add shared Zod schemas, Rupiah/slug helpers, and the Vitest baseline
   - **What to do**: `npm install zod && npm install -D vitest @vitest/coverage-v8`. Create `vitest.config.ts` with `environment: "node"`, `include: ["src/**/*.test.ts"]`, alias `@` → `./src`. Create `src/lib/format.ts` exporting `formatRupiah(value: number): string` (returns `Rp 1.234.567` using `Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 })` then normalizing the non-breaking space to a regular space) and `formatDateId(date: Date): string`. Create `src/lib/slug.ts` exporting `slugify(input: string): string` (lowercase, NFKD, strip diacritics, non-alphanumerics → `-`, collapse dashes, trim dashes, max 80 chars) and `ensureUniqueSlug(base, exists: (s: string) => Promise<boolean>)`. Create `src/lib/validation/` with one module per entity: `product.ts`, `category.ts`, `banner.ts`, `page.ts`, `orderStep.ts`, `socialLink.ts`, `siteSettings.ts`, `auth.ts`. Each exports a Zod object schema plus its inferred type. Product schema: `name` 1–120, `slug` regex `^[a-z0-9]+(?:-[a-z0-9]+)*$`, `description` max 10000, `price` int 0–1_000_000_000, `stock` int 0–1_000_000, `categoryId` uuid-or-null, `isFeatured`/`isActive` bool, `sortOrder` int 0–9999. Site settings schema must validate `waNumber` with `/^[1-9]\d{7,14}$/` and `waMessageTemplate` max 1000 and containing at least `{product}`. Write unit tests for `formatRupiah` (0, 1500, 1234567, 1000000000), `slugify` (spaces, accents, punctuation, long input, emoji), and each schema's rejection cases.
   - **Must NOT do**: Do not put React components in these modules. Do not use `z.string().email()` for the admin email if a stricter parse is needed — use `z.email()` if the installed Zod major provides it; otherwise `z.string().email()`. Do not duplicate validation rules inside Server Actions (import these schemas).
   - **Closes**: GAP-2, GAP-8
@@ -369,7 +369,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add account security page for password, sessions, and 2fa reset`
   - **Recommended task executor category**: deep-low
 
-- [ ] 16. Implement media storage and the `/media/[...key]` route handler
+- [x] 16. Implement media storage and the `/media/[...key]` route handler
   - **What to do**: Create `src/lib/media.ts` with: `resolveMediaPath(key: string): string` that validates `key` against `/^[a-z0-9]{2}\/[a-z0-9-]{36}(?:-[a-z0-9]+)?\.webp$/` and joins it under `env.MEDIA_ROOT` with `path.resolve`, then asserts the resolved path still starts with `MEDIA_ROOT` (defense against `..`); `writeMedia(key, buffer)` that `mkdir -p`s the two-char shard directory and writes atomically (write to `<key>.tmp` then `rename`); `readMedia(key)` returning a `Buffer`; `deleteMedia(key)` that ignores `ENOENT`; `mediaUrl(key)` returning `/media/<key>`. Create `src/app/media/[...key]/route.ts` exporting `GET` that validates the key with the same regex, reads the file, and responds with `Content-Type: image/webp`, `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, and `Content-Disposition: inline`. Return 404 for an invalid or missing key — never a 500 and never a directory listing.
   - **Must NOT do**: Do not serve files from `public/`. Do not accept an absolute path or any key containing `..`, a backslash, or a NUL byte. Do not add `Content-Security-Policy` on this route beyond what T36 sets globally. Do not stream without a `Content-Length`.
   - **Closes**: GAP-7, GAP-13

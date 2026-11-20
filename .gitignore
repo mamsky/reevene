@@ -44,7 +44,9 @@ next-env.d.ts
 .env.*
 !.env.example
 !.env.prod.example
-media/
+# Uploaded media lives only at the repo root. Without the leading slash this
+# pattern also matches src/app/media, silently excluding the route handler.
+/media/
 .omo/evidence/
 test-results/
 playwright-report/

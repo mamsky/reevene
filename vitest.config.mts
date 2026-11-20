@@ -17,6 +17,17 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // src/env.ts validates on import, so unit tests need a complete env. These
+    // are deliberately fake values: no test opens a database connection.
+    env: {
+      NODE_ENV: "test",
+      DATABASE_URL: "mysql://test:test@127.0.0.1:3306/reevene_test",
+      BETTER_AUTH_SECRET: "test-secret-value-that-is-long-enough-32",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      APP_URL: "http://localhost:3000",
+      MEDIA_ROOT: "./media",
+      SITE_TIMEZONE: "Asia/Jakarta",
+    },
     server: {
       deps: {
         inline: ["server-only"],
