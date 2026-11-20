@@ -133,6 +133,13 @@ export const twoFactor = mysqlTable(
     secret: text("secret").notNull(),
     backupCodes: text("backupCodes").notNull(),
     userId: varchar("userId", { length: 36 }).notNull(),
+    // Declared by the twoFactor plugin (dist/plugins/two-factor/schema.mjs).
+    // `verified` gates "TOTP already enabled"; the other two back the
+    // brute-force lockout in verify-two-factor.mjs. Omitting them makes a
+    // wrong TOTP code fail with "unknown column" instead of a 429.
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: int("failedVerificationCount").notNull().default(0),
+    lockedUntil: timestamp("lockedUntil"),
   },
   (t) => [
     index("twoFactor_userId_idx").on(t.userId),

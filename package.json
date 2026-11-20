@@ -16,6 +16,7 @@
     "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "better-auth": "^1.7.26",
     "drizzle-orm": "^0.45.4",
     "mysql2": "^3.24.6",
     "next": "^16.4.6",
