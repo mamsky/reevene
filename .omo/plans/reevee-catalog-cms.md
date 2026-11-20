@@ -470,7 +470,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
 
 ### W3 — CMS extras
 
-- [ ] 24. Implement the page editor and the safe Markdown renderer
+- [x] 24. Implement the page editor and the safe Markdown renderer
   - **What to do**: `npm install marked dompurify isomorphic-dompurify` (or `remark`/`rehype` if preferred — pick ONE and record the choice in `docs/SECURITY.md`). Create `src/lib/markdown.ts` exporting `renderMarkdown(md: string): string` that parses Markdown and then sanitizes the HTML with an explicit allowlist: tags `p, br, strong, em, del, ul, ol, li, h2, h3, h4, blockquote, a, code, pre, hr, table, thead, tbody, tr, th, td`; attributes `a[href, title, rel, target]` only; `href` must match `^(https?://|mailto:|/)`. Force `rel="noopener noreferrer nofollow"` and `target="_blank"` on external links. Strip every `script`, `style`, `iframe`, `object`, `embed`, `form`, `input`, and every `on*` attribute. Create `src/app/actions/pages.ts` with `updatePage` (guarded, validated, audited, revalidating the corresponding public path). Create `src/app/(admin)/admin/halaman/[slug]/page.tsx` with a title field, a Markdown textarea, a live preview tab that calls the same `renderMarkdown` on the server, and a character count. Only the slugs `tentang`, `cara-pesan`, and `kontak` are editable; reject any other slug.
   - **Must NOT do**: Do not use `dangerouslySetInnerHTML` with unsanitized output anywhere. Do not allow raw HTML passthrough in Markdown. Do not allow an iframe or a script in the rendered result even if the admin types it. Do not add a WYSIWYG editor.
   - **Closes**: GAP-4, GAP-8, GAP-10
