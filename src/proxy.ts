@@ -44,12 +44,12 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Already authenticated and asking for the login form: skip it. A pending
-  // 2FA challenge is handled downstream by requireAdmin(), not here.
-  if (hasSessionCookie && pathname === "/admin/login") {
-    return NextResponse.redirect(new URL("/admin", request.url));
-  }
-
+  // Deliberately no "cookie present + /admin/login -> /admin" bounce. A cookie
+  // can be present but invalid (expired, tampered, or from a cleared session),
+  // and that bounce combined with the redirect above produced an infinite
+  // /admin <-> /admin/login loop. Signed-in visitors who land on the login page
+  // are sent onward by requireAdmin() in the page itself, which validates the
+  // cookie against the database instead of trusting its presence.
   return NextResponse.next();
 }
 

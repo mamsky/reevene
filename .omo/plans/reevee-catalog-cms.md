@@ -262,7 +262,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
 
 ### W1 — Authentication, sessions, and media plumbing
 
-- [ ] 8. Configure Better Auth with mandatory 2FA, disabled signup, and database-backed rate limiting
+- [x] 8. Configure Better Auth with mandatory 2FA, disabled signup, and database-backed rate limiting
   - **What to do**: `npm install better-auth`. Create `src/lib/auth.ts` exporting `auth = betterAuth({...})` and `type Session = typeof auth.$Infer.Session`. Required configuration, all of it:
     - `database: drizzleAdapter(db, { provider: "mysql", schema })`.
     - `secret: env.BETTER_AUTH_SECRET`, `baseURL: env.BETTER_AUTH_URL`, `trustedOrigins: [env.APP_URL]`.
@@ -282,7 +282,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): configure better-auth with mandatory totp and database rate limiting`
   - **Recommended task executor category**: deep-high
 
-- [ ] 9. Mount the Better Auth route handler
+- [x] 9. Mount the Better Auth route handler
   - **What to do**: Create `src/app/api/auth/[...all]/route.ts` with `export const { GET, POST } = toNextJsHandler(auth)` imported from `better-auth/next-js`. Add `export const runtime = "nodejs"` and `export const dynamic = "force-dynamic"`.
   - **Must NOT do**: Do not add custom logic, logging of request bodies, or a catch-all proxy. Do not place this under `(public)` or `(admin)` route groups.
   - **Closes**: GAP-5
@@ -293,7 +293,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): mount better-auth route handler`
   - **Recommended task executor category**: quick
 
-- [ ] 10. Add `proxy.ts` as a coarse gate for `/admin/*`
+- [x] 10. Add `proxy.ts` as a coarse gate for `/admin/*`
   - **What to do**: Create `src/proxy.ts` (Next 16 replaced `middleware.ts` with `proxy.ts`) exporting `export default async function proxy(request: NextRequest)` and `export const config = { matcher: ["/admin/:path*"] }`. Behavior: do a **cookie-presence check only** — read `request.cookies.get("better-auth.session_token")` (and the `__Secure-` prefixed variant in production) and redirect to `/admin/login?next=<encoded path>` when absent and the path is not `/admin/login`, `/admin/2fa`, or `/admin/2fa/setup`. If the cookie is present and the path is `/admin/login`, redirect to `/admin`. **Do not call `auth.api.getSession()` here**: the proxy runs on every matched request including client-side prefetches, so a session lookup would add a database round-trip per navigation and would also need the full Better Auth instance (which pulls the DB driver into the proxy bundle). Real session validation and role checks happen in `requireAdmin()` inside the layouts and actions (T11), which is the actual authorization boundary. This file is a fast, optimistic redirect only.
   - **Must NOT do**: Do not create `middleware.ts` (it is dead in Next 16 and will silently not run). Do not set `export const runtime` (Node-only; it throws in `proxy`). Do not treat this file as the authorization boundary. Do not call `getSession()` or any DB query here. Do not match `/api`, static assets, or `/media`.
   - **Closes**: GAP-5
