@@ -7,7 +7,12 @@ const redirectMock = vi.fn((path: string) => {
 });
 
 vi.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: getSessionMock } },
+  auth: {
+    api: { getSession: getSessionMock },
+    $context: Promise.resolve({
+      createAuthCookie: (name: string) => ({ name: `better-auth.${name}` }),
+    }),
+  },
 }));
 
 vi.mock("next/headers", () => ({
@@ -52,11 +57,18 @@ describe("requireAdmin", () => {
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/login");
   });
 
-  it("redirects to the 2fa challenge when a two_factor cookie is pending", async () => {
+  it("redirects to the 2fa challenge when the namespaced two-factor cookie is pending", async () => {
+    getSessionMock.mockResolvedValue(null);
+    cookiesMock.mockResolvedValue(cookieStore(["better-auth.two_factor"]));
+
+    await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/2fa");
+  });
+
+  it("ignores an unprefixed two_factor cookie", async () => {
     getSessionMock.mockResolvedValue(null);
     cookiesMock.mockResolvedValue(cookieStore(["two_factor"]));
 
-    await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/2fa");
+    await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/login");
   });
 
   it("redirects to the 403 page when the role is not admin", async () => {

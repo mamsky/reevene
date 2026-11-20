@@ -6,11 +6,28 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 
 /**
- * Set by the two-factor plugin while a TOTP challenge is outstanding. During
- * that window the plugin calls `setNewSession(null)`, so there is no session to
- * read and the visitor must be sent to the challenge page rather than to login.
+ * Logical name of the cookie the two-factor plugin sets while a TOTP challenge
+ * is outstanding. During that window the plugin calls `setNewSession(null)`, so
+ * there is no session to read and the visitor must be sent to the challenge
+ * page rather than to login.
+ *
+ * The wire name is not this string: better-auth namespaces every cookie as
+ * `<prefix>.<name>` and prepends `__Secure-` when secure cookies are on. It is
+ * resolved through the auth context below rather than hardcoded, because a
+ * hardcoded guess silently stops matching — which is exactly the bug this
+ * replaced: the check never fired, so a mid-challenge admin was bounced to
+ * /admin/login and could never reach the challenge page.
  */
 const TWO_FACTOR_COOKIE = "two_factor";
+
+let twoFactorCookieName: Promise<string> | undefined;
+
+function getTwoFactorCookieName(): Promise<string> {
+  twoFactorCookieName ??= auth.$context.then(
+    (context) => context.createAuthCookie(TWO_FACTOR_COOKIE).name,
+  );
+  return twoFactorCookieName;
+}
 
 /**
  * The current request's session, or `null` when the visitor is not signed in.
@@ -48,7 +65,7 @@ export async function requireAdmin(
 
   if (!session) {
     const cookieStore = await cookies();
-    if (cookieStore.has(TWO_FACTOR_COOKIE)) {
+    if (cookieStore.has(await getTwoFactorCookieName())) {
       redirect("/admin/2fa");
     }
     redirect("/admin/login");

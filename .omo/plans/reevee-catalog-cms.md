@@ -331,7 +331,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add admin login page with enumeration-safe errors`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 13. Implement TOTP enrollment with a locally rendered QR and one-time backup codes
+- [x] 13. Implement TOTP enrollment with a locally rendered QR and one-time backup codes
   - **What to do**: `npm install react-qr-code`. Create `src/app/(admin-auth)/admin/2fa/setup/page.tsx` (Client Component — it lives in the `(admin-auth)` group from T11, so the guarded shell does not wrap it and no redirect loop can occur). On mount call `authClient.twoFactor.enable({ password })` — require the current password in a field before enabling, so a hijacked session cannot silently enroll an attacker's authenticator. Render the returned `totpURI` as a QR with `react-qr-code` **locally** (never send the URI to a third-party QR service, it contains the secret). Show the secret in text as a manual-entry fallback. Then show the 10 `backupCodes` exactly once with a `Download .txt` button and a mandatory `Saya sudah menyimpan kode ini` checkbox. Then a 6-digit input calling `authClient.twoFactor.verifyTotp({ code })`; on success `router.push("/admin")`. Enrollment is not complete until a TOTP code verifies — reflect that in the copy.
     **Testability requirement:** add `data-testid="totp-secret"` to the manual-entry secret element so the Playwright spec in T47 can read the base32 secret and generate codes with `otplib`. This is safe: the secret is already displayed to the authenticated admin on this one page by design, and the element is only rendered during enrollment. Do **not** persist it anywhere else.
   - **Must NOT do**: Do not render the QR via an external image API. Do not store the secret or backup codes in `localStorage`, in a cookie, or in the audit log. Do not allow skipping enrollment to reach the dashboard. Do not place this file under `src/app/(admin)/` (see T11).
@@ -343,7 +343,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add totp enrollment with local qr and one-time backup codes`
   - **Recommended task executor category**: deep-low
 
-- [ ] 14. Implement the TOTP challenge page with trust-device support
+- [x] 14. Implement the TOTP challenge page with trust-device support
   - **What to do**: Create `src/app/(admin-auth)/admin/2fa/page.tsx` (Client Component — same unguarded-shell group as T13). Two modes: a 6-digit TOTP input (`authClient.twoFactor.verifyTotp`) and a backup-code input (`authClient.twoFactor.verifyBackupCode`). Include a `Percayai perangkat ini selama 30 hari` checkbox that passes `trustDevice: true`. Show the remaining attempts implicitly by surfacing the 429 message from T8's rate limit as `Terlalu banyak percobaan. Coba lagi nanti.` On success `router.push("/admin")`.
   - **Must NOT do**: Do not extend the trust window beyond 30 days. Do not reveal how many backup codes remain. Do not allow a TOTP code to be reused (the library handles the window; do not add a client-side bypass).
   - **Closes**: GAP-5

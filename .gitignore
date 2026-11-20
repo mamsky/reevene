@@ -48,3 +48,6 @@ media/
 .omo/evidence/
 test-results/
 playwright-report/
+
+# Playwright MCP browser artifacts
+.playwright-mcp/

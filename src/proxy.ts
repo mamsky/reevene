@@ -20,6 +20,15 @@ const SESSION_COOKIE = "better-auth.session_token";
 const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token";
 
 /**
+ * Set by the two-factor plugin while a TOTP challenge is outstanding. Such a
+ * visitor has this cookie and NO session cookie, so it must count as a
+ * credential or the redirect below would trap them at /admin/login. better-auth
+ * namespaces cookie names as `<prefix>.<name>`.
+ */
+const TWO_FACTOR_COOKIE = "better-auth.two_factor";
+const SECURE_TWO_FACTOR_COOKIE = "__Secure-better-auth.two_factor";
+
+/**
  * Paths that must stay reachable without a cookie, otherwise a signed-out
  * visitor could never reach the login form, and an admin mid-challenge could
  * never complete 2FA.
@@ -37,11 +46,18 @@ export default async function proxy(request: NextRequest) {
   const hasSessionCookie =
     request.cookies.has(SESSION_COOKIE) ||
     (isProduction && request.cookies.has(SECURE_SESSION_COOKIE));
+  const isMidTwoFactor =
+    request.cookies.has(TWO_FACTOR_COOKIE) ||
+    (isProduction && request.cookies.has(SECURE_TWO_FACTOR_COOKIE));
 
-  if (!hasSessionCookie && !COOKIE_FREE_PATHS.has(pathname)) {
+  if (!hasSessionCookie && !isMidTwoFactor && !COOKIE_FREE_PATHS.has(pathname)) {
     const loginUrl = new URL("/admin/login", request.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (isMidTwoFactor && !hasSessionCookie && pathname !== "/admin/2fa") {
+    return NextResponse.redirect(new URL("/admin/2fa", request.url));
   }
 
   // Deliberately no "cookie present + /admin/login -> /admin" bounce. A cookie
