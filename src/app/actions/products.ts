@@ -2,6 +2,7 @@
 
 import { and, asc, count, desc, eq, isNull, like, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -19,6 +20,8 @@ import type {
   ProductListResult,
   ProductSortKey,
   ProductStatusFilter,
+  TrashActionState,
+  TrashListResult,
 } from "./product-state";
 import { MAX_PRODUCT_IMAGES, PRODUCT_PAGE_SIZE } from "./product-state";
 
@@ -656,4 +659,186 @@ export async function getProductForEdit(productId: string) {
     .orderBy(asc(productImages.sortOrder));
 
   return { product, images };
+}
+
+async function loadProductForTrash(productId: string) {
+  const [row] = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      slug: products.slug,
+      price: products.price,
+      stock: products.stock,
+      deletedAt: products.deletedAt,
+    })
+    .from(products)
+    .where(eq(products.id, productId))
+    .limit(1);
+  return row;
+}
+
+export async function deleteProduct(
+  _previous: TrashActionState,
+  formData: FormData,
+): Promise<TrashActionState> {
+  await requireAdmin();
+
+  const productId = String(formData.get("productId") ?? "");
+  const row = await loadProductForTrash(productId);
+  if (!row || row.deletedAt) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
+
+  const deletedAt = new Date();
+  await db.update(products).set({ deletedAt }).where(eq(products.id, productId));
+
+  await recordAudit({
+    action: "product.delete",
+    entityType: "product",
+    entityId: productId,
+    before: { name: row.name, slug: row.slug, price: row.price, stock: row.stock },
+    after: { deletedAt: deletedAt.toISOString() },
+  });
+
+  revalidateProductSurfaces(row.slug);
+
+  redirect("/admin/sampah?dihapus=" + encodeURIComponent(row.name));
+}
+
+export async function restoreProduct(
+  _previous: TrashActionState,
+  formData: FormData,
+): Promise<TrashActionState> {
+  await requireAdmin();
+
+  const productId = String(formData.get("productId") ?? "");
+  const row = await loadProductForTrash(productId);
+  if (!row) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
+  if (!row.deletedAt) {
+    return {
+      status: "error",
+      message: "Produk ini tidak sedang di sampah.",
+      code: "NOT_TRASHED",
+    };
+  }
+
+  await db.update(products).set({ deletedAt: null }).where(eq(products.id, productId));
+
+  await recordAudit({
+    action: "product.restore",
+    entityType: "product",
+    entityId: productId,
+    before: { deletedAt: row.deletedAt.toISOString() },
+    after: { deletedAt: null },
+  });
+
+  revalidateProductSurfaces(row.slug);
+
+  redirect("/admin/produk?dipulihkan=" + encodeURIComponent(row.name));
+}
+
+/**
+ * The only place a product row may be hard-deleted. Reachable only from the
+ * trash view, and only when the operator retypes the product name exactly.
+ * Image files are removed after the row delete commits, so a failed delete can
+ * never leave a surviving row pointing at a missing file.
+ */
+export async function purgeProduct(
+  _previous: TrashActionState,
+  formData: FormData,
+): Promise<TrashActionState> {
+  await requireAdmin();
+
+  const productId = String(formData.get("productId") ?? "");
+  const typedName = String(formData.get("confirmName") ?? "").trim();
+  const row = await loadProductForTrash(productId);
+
+  if (!row) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
+  if (!row.deletedAt) {
+    return {
+      status: "error",
+      message: "Hanya produk di sampah yang bisa dihapus permanen.",
+      code: "NOT_TRASHED",
+    };
+  }
+  if (typedName !== row.name) {
+    return {
+      status: "error",
+      message: "Nama produk tidak cocok. Ketik persis sama untuk menghapus permanen.",
+      code: "NAME_MISMATCH",
+    };
+  }
+
+  const imageRows = await db
+    .select({ storageKey: productImages.storageKey })
+    .from(productImages)
+    .where(eq(productImages.productId, productId));
+
+  await db.transaction(async (tx) => {
+    await tx.delete(productImages).where(eq(productImages.productId, productId));
+    await tx.delete(products).where(eq(products.id, productId));
+  });
+
+  await Promise.all(
+    imageRows.flatMap((image) => [
+      deleteMedia(image.storageKey),
+      deleteMedia(image.storageKey.replace(/\.webp$/, "-sm.webp")),
+    ]),
+  );
+
+  await recordAudit({
+    action: "product.purge",
+    entityType: "product",
+    entityId: productId,
+    before: {
+      name: row.name,
+      slug: row.slug,
+      price: row.price,
+      stock: row.stock,
+      imageCount: imageRows.length,
+    },
+  });
+
+  revalidateProductSurfaces(row.slug);
+
+  redirect("/admin/sampah?dihapus-permanen=" + encodeURIComponent(row.name));
+}
+
+export async function listTrashedProducts(): Promise<TrashListResult> {
+  await requireAdmin();
+
+  const [totals] = await db
+    .select({ total: count() })
+    .from(products)
+    .where(sql`${products.deletedAt} is not null`);
+  const total = Number(totals?.total ?? 0);
+
+  const rows = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      slug: products.slug,
+      price: products.price,
+      stock: products.stock,
+      deletedAt: products.deletedAt,
+      imageCount: count(productImages.id),
+    })
+    .from(products)
+    .leftJoin(productImages, eq(productImages.productId, products.id))
+    .where(sql`${products.deletedAt} is not null`)
+    .groupBy(products.id)
+    .orderBy(desc(products.deletedAt));
+
+  return {
+    rows: rows.map((row) => ({
+      ...row,
+      deletedAt: row.deletedAt as Date,
+      imageCount: Number(row.imageCount),
+    })),
+    total,
+  };
 }

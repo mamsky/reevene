@@ -12,6 +12,7 @@ import {
   parseStatusFilter,
   type ProductStatusFilter,
 } from "@/app/actions/product-state";
+import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { ProductModals } from "@/components/admin/product-modals";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { requireAdmin } from "@/lib/session";
@@ -24,6 +25,7 @@ type SearchParams = Promise<{
   status?: string;
   sort?: string;
   page?: string;
+  dipulihkan?: string;
 }>;
 
 const STATUS_LABELS: Record<ProductStatusFilter, string> = {
@@ -93,6 +95,15 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-6xl">
+      {params.dipulihkan ? (
+        <p
+          role="status"
+          data-testid="product-notice"
+          className="mb-4 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          &quot;{params.dipulihkan}&quot; dipulihkan.
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-neutral-900">Produk</h1>
@@ -273,13 +284,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                     </span>
                   </td>
                   <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      data-edit-product={row.id}
-                      className="rounded border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
-                    >
-                      Ubah
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        data-edit-product={row.id}
+                        className="rounded border border-neutral-300 px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                      >
+                        Ubah
+                      </button>
+                      <DeleteProductButton id={row.id} name={row.name} />
+                    </div>
                     <p className="mt-1 text-[11px] text-neutral-400">
                       {formatDateTimeId(row.updatedAt)}
                     </p>

@@ -92,3 +92,33 @@ export type EditableProductImage = {
   sortOrder: number;
   isPrimary: boolean;
 };
+
+/**
+ * No success variant: a successful delete, restore or purge redirects, which
+ * throws before the action can return, so only the error path ever reaches the
+ * form.
+ */
+export type TrashActionState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      message: string;
+      code?: "NOT_FOUND" | "NOT_TRASHED" | "NAME_MISMATCH";
+    };
+
+export const IDLE_TRASH_STATE: TrashActionState = { status: "idle" };
+
+export type TrashedProductRow = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  stock: number;
+  deletedAt: Date;
+  imageCount: number;
+};
+
+export type TrashListResult = {
+  rows: TrashedProductRow[];
+  total: number;
+};

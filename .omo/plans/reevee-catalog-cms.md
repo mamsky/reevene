@@ -446,7 +446,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(admin): add product crud with transactional gallery upload`
   - **Recommended task executor category**: deep-high
 
-- [ ] 22. Add soft delete, the trash view, and restore
+- [x] 22. Add soft delete, the trash view, and restore
   - **What to do**: `deleteProduct` in `src/app/actions/products.ts` sets `deletedAt = new Date()` (never a hard `DELETE`) and writes an audit entry. `restoreProduct` clears `deletedAt`. `purgeProduct` (permanent) is only reachable from the trash view, requires a typed confirmation of the product name, deletes `productImages` rows and their files, and is the **only** place a hard delete is allowed. Create `src/app/(admin)/admin/sampah/page.tsx` listing products with `deletedAt IS NOT NULL`, showing the deletion time, with `Pulihkan` and `Hapus permanen` actions. Every public and admin list query must include `isNull(products.deletedAt)`.
   - **Must NOT do**: Do not hard-delete from the product list. Do not show trashed products anywhere public or in the normal admin list. Do not allow purge without the typed name confirmation.
   - **Closes**: GAP-6, GAP-16
