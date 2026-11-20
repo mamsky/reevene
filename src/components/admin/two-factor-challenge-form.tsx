@@ -141,6 +141,7 @@ export function TwoFactorChallengeForm() {
                 setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
               }
               pattern="\d{6}"
+              placeholder="123456"
               required
               type="text"
               value={code}
@@ -163,6 +164,7 @@ export function TwoFactorChallengeForm() {
               id="backup-code"
               name="backup-code"
               onChange={(event) => setBackupCode(event.target.value)}
+              placeholder="xxxxx-xxxxx"
               required
               spellCheck={false}
               type="text"

@@ -33,6 +33,12 @@ export const changePasswordSchema = z
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
+export const currentPasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Kata sandi saat ini wajib diisi"),
+});
+
+export type CurrentPasswordInput = z.infer<typeof currentPasswordSchema>;
+
 export const totpSchema = z.object({
   code: z
     .string()

@@ -142,6 +142,7 @@ export function TotpSetupForm() {
             id="password"
             name="password"
             onChange={(event) => setPassword(event.target.value)}
+            placeholder="Masukkan kata sandi"
             required
             type="password"
             value={password}
@@ -238,6 +239,7 @@ export function TotpSetupForm() {
               setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
             }
             pattern="\d{6}"
+            placeholder="123456"
             required
             type="text"
             value={code}

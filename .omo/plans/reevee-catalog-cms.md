@@ -354,7 +354,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add totp challenge with 30-day trusted devices`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 15. Build the account-security page: change password, revoke sessions, reset 2FA
+- [x] 15. Build the account-security page: change password, revoke sessions, reset 2FA
   - **What to do**: Create `src/app/(admin)/admin/akun/page.tsx` with three Server Actions in `src/app/actions/account.ts`, each starting with `await requireAdmin()` and each parsing input with a Zod schema from `src/lib/validation/auth.ts`:
     1. `changePassword` — requires current password, new password min 12 chars, confirmation match; calls `auth.api.changePassword`; on success revokes all other sessions.
     2. `revokeAllSessions` — calls `auth.api.revokeUserSessions({ body: { userId } })` using the **session-derived** userId; then redirects to `/admin/login`.
@@ -402,7 +402,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(upload): validate by magic bytes and re-encode to webp variants`
   - **Recommended task executor category**: deep-high
 
-- [ ] 18. Add the audit-log helper and wire it into every mutation
+- [x] 18. Add the audit-log helper and wire it into every mutation
   - **What to do**: **This task lands `src/lib/audit.ts` before T15 needs it** — if T15 has already been executed, T15's actions must be edited here to add the `recordAudit` calls. Create `src/lib/audit.ts` exporting `async function recordAudit(entry: { action: string; entityType: string; entityId?: string; before?: unknown; after?: unknown }): Promise<void>`. It derives `actorUserId` and `actorEmail` from `await getSession()` (never from arguments), reads `ipAddress` from `x-forwarded-for` and `userAgent` from the request headers, and inserts into `auditLog`. It must **redact** any key matching `/password|secret|token|backupcode/i` in the before/after JSON before insert. It must never throw into the caller — wrap the insert in try/catch and log the failure. Provide `src/lib/audit-diff.ts` exporting `diffFields(before, after)` returning only changed keys, so snapshots stay small.
   - **Must NOT do**: Do not accept actor identity as a parameter. Do not store passwords, TOTP secrets, backup codes, or session tokens. Do not log the entire product list on a single-row edit. Do not make the audit insert block the user-facing response on failure.
   - **Closes**: GAP-8

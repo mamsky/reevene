@@ -78,6 +78,7 @@ export function LoginForm({ next }: { next: string }) {
           id="email"
           name="email"
           onChange={(event) => setEmail(event.target.value)}
+          placeholder="admin@tokoanda.com"
           required
           type="email"
           value={email}
@@ -98,6 +99,7 @@ export function LoginForm({ next }: { next: string }) {
           id="password"
           name="password"
           onChange={(event) => setPassword(event.target.value)}
+          placeholder="Masukkan kata sandi"
           required
           type="password"
           value={password}
