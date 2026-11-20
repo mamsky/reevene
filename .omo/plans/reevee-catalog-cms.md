@@ -231,7 +231,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(db): add explicit migration runner for container startup`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 6. Write an idempotent seed that creates the admin, settings, pages, and sample catalog
+- [x] 6. Write an idempotent seed that creates the admin, settings, pages, and sample catalog
   - **What to do**: Create `scripts/seed.ts` run by `tsx`. It must, in this order and all inside a single `db.transaction`:
     1. Create the admin user **through the admin plugin's server API** — `auth.api.createUser({ body: { email, password, name, role: "admin" } })` — because `emailAndPassword.disableSignUp: true` blocks `signUpEmail`. Read `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from env; throw if missing in production.
     2. Insert `siteSettings` singleton with `brandName` from `SEED_BRAND_NAME` (default `Reevene`), `waNumber` `628000000000`, and this exact `waMessageTemplate`: `Halo {brand}, saya mau pesan:\n\n*{product}*\nHarga: {price}\nLink: {url}\n\nApakah stok masih tersedia?`
