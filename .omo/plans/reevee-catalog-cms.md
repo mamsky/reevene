@@ -481,7 +481,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(cms): add page editor with sanitized markdown rendering`
   - **Recommended task executor category**: deep-high
 
-- [ ] 25. Implement order-step CRUD with reordering
+- [x] 25. Implement order-step CRUD with reordering
   - **What to do**: Create `src/app/actions/order-steps.ts` with `createStep`, `updateStep`, `deleteStep`, `reorderSteps`, all guarded, validated, and audited. Reordering accepts an ordered array of ids and rewrites `sortOrder` inside a single `db.transaction`. Create `src/app/(admin)/admin/langkah-pesan/page.tsx` with an ordered list, up/down buttons (or drag-and-drop), inline add, edit, an active toggle, and delete with confirmation. Revalidate `/cara-pesan` after every mutation.
   - **Must NOT do**: Do not allow more than 12 steps. Do not allow an empty title. Do not renumber by rewriting every row on each keystroke — only on explicit save or reorder.
   - **Closes**: GAP-4
