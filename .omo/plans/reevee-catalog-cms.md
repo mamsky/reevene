@@ -424,7 +424,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(admin): add admin shell with sidebar, header, and toasts`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 20. Implement category CRUD
+- [x] 20. Implement category CRUD
   - **What to do**: Create `src/app/actions/categories.ts` with `createCategory`, `updateCategory`, `deleteCategory`. Each begins with `await requireAdmin()`, parses input with `categorySchema`, and calls `recordAudit`. Slug is derived with `slugify(name)` and passed through `ensureUniqueSlug` against the `categories.slug` column. `deleteCategory` must refuse when products reference the category and return a typed `{ error: "CATEGORY_IN_USE", count }` so the UI can say `Kategori masih dipakai oleh N produk.` Create `src/app/(admin)/admin/kategori/page.tsx` (list with inline create) and `src/app/(admin)/admin/kategori/[id]/page.tsx` (edit form). After any mutation call `revalidatePath("/admin/kategori")`, `revalidatePath("/produk")`, and `revalidatePath("/")`.
   - **Must NOT do**: Do not use `ON DELETE CASCADE` for products when a category is deleted (the schema is `set null`, but the UI must block deletion while in use). Do not allow a duplicate slug — surface `Slug sudah dipakai.` Do not allow deleting the last category.
   - **Closes**: GAP-6, GAP-8
