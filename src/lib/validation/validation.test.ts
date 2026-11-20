@@ -150,6 +150,12 @@ describe("socialLinkSchema", () => {
     expect(socialLinkSchema.safeParse({ ...valid, url: "ftp://x.com" }).success).toBe(false);
   });
 
+  it("rejects a plain http url", () => {
+    expect(socialLinkSchema.safeParse({ ...valid, url: "http://instagram.com/reevene" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects a relative url", () => {
     expect(socialLinkSchema.safeParse({ ...valid, url: "/kontak" }).success).toBe(false);
   });

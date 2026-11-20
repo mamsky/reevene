@@ -15,7 +15,7 @@ export const socialLinkSchema = z.object({
   url: z
     .url("URL tidak valid")
     .max(500, "URL maksimal 500 karakter")
-    .refine((value) => /^https?:\/\//.test(value), "URL harus diawali http:// atau https://"),
+    .refine((value) => /^https:\/\//.test(value), "URL harus diawali https://"),
   sortOrder: sortOrderSchema.default(0),
   isActive: checkboxField.default(true),
 });
