@@ -413,7 +413,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(audit): add tamper-evident audit log helper with redaction`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 19. Build the admin shell: sidebar, header, breadcrumbs, toasts
+- [x] 19. Build the admin shell: sidebar, header, breadcrumbs, toasts
   - **What to do**: Create `src/app/(admin)/admin/layout.tsx` shell plus `src/components/admin/{sidebar,header,breadcrumbs,toast}.tsx`. Sidebar sections in Indonesian: Dasbor (`/admin`), Katalog (Produk `/admin/produk`, Kategori `/admin/kategori`, Sampah `/admin/sampah`), Konten (Banner `/admin/banner`, Halaman `/admin/halaman/tentang`, Langkah Pesan `/admin/langkah-pesan`, Sosial `/admin/sosial`, Media `/admin/media`), Sistem (Pengaturan `/admin/pengaturan`, Audit `/admin/audit`, Akun `/admin/akun`). Header shows the brand name from `siteSettings`, the signed-in email, and a `Keluar` button calling a `signOut` Server Action that also redirects to `/admin/login`. Sidebar must be collapsible on mobile with a hamburger and must mark the active route with `aria-current="page"`. Include a persistent warning banner when `waNumber === "628000000000"` reading `Nomor WhatsApp masih placeholder — ganti di Pengaturan sebelum situs dipublikasikan.` Toasts: a client context with `success`/`error` variants, auto-dismiss after 4 s.
   - **Must NOT do**: Do not render the shell for `/admin/login`, `/admin/2fa`, or `/admin/2fa/setup` (those routes live in their own `(auth)` group or bypass the shell). Do not hardcode the brand name. Do not add a dark-mode toggle.
   - **Closes**: GAP-4, GAP-9

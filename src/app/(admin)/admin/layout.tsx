@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { Breadcrumbs } from "@/components/admin/breadcrumbs";
+import { AdminHeader } from "@/components/admin/header";
+import { AdminSidebar, SidebarProvider } from "@/components/admin/sidebar";
+import { ToastProvider } from "@/components/admin/toast";
+import { PLACEHOLDER_WA_NUMBER, getSiteSettings } from "@/lib/settings";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -23,7 +28,31 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireAdmin();
+  const session = await requireAdmin();
+  const settings = await getSiteSettings();
 
-  return <div className="min-h-screen bg-neutral-50">{children}</div>;
+  return (
+    <ToastProvider>
+      <SidebarProvider>
+        <div className="flex min-h-screen bg-neutral-50">
+          <AdminSidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <AdminHeader brandName={settings.brandName} email={session.user.email} />
+            {settings.waNumber === PLACEHOLDER_WA_NUMBER ? (
+              <p
+                role="status"
+                data-testid="placeholder-banner"
+                className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 lg:px-8"
+              >
+                Nomor WhatsApp masih placeholder — ganti di Pengaturan sebelum situs
+                dipublikasikan.
+              </p>
+            ) : null}
+            <Breadcrumbs />
+            <main className="flex-1 p-4 lg:p-8">{children}</main>
+          </div>
+        </div>
+      </SidebarProvider>
+    </ToastProvider>
+  );
 }
