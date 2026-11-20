@@ -320,7 +320,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add requireAdmin guard and split admin layouts to avoid 2fa redirect loop`
   - **Recommended task executor category**: deep-high
 
-- [ ] 12. Build the admin login page with enumeration-safe error handling
+- [x] 12. Build the admin login page with enumeration-safe error handling
   - **What to do**: Create `src/app/(admin-auth)/admin/login/page.tsx` (Server Component shell, in the `(admin-auth)` group from T11 so no session guard wraps it) and `src/components/admin/login-form.tsx` (Client Component). Fields: email, password, submit. On submit call `authClient.signIn.email({ email, password })`. On success: if the response indicates a 2FA requirement, `router.push("/admin/2fa")`; otherwise `router.push(next ?? "/admin")`. On failure, always render the single message `Email atau password salah.` regardless of the underlying cause, and never reveal whether the email exists. Add a link `Lupa password? Hubungi developer.` (there is no self-service reset by design). Disable the submit button while pending and show a spinner. Include `autocomplete="email"` and `autocomplete="current-password"`.
   - **Must NOT do**: Do not differentiate "user not found" from "wrong password". Do not log the password or the full request body. Do not add a registration link. Do not implement a password-reset flow.
   - **Closes**: GAP-5
