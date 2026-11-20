@@ -304,7 +304,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(auth): add proxy.ts coarse gate for admin routes`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 11. Implement `requireAdmin()` and the admin layout guard, including forced 2FA enrollment
+- [x] 11. Implement `requireAdmin()` and the admin layout guard, including forced 2FA enrollment
   - **What to do**: Create `src/lib/session.ts` exporting `getSession()` (returns `auth.api.getSession({ headers: await headers() })`) and `requireAdmin(opts: { allowUnenrolled?: boolean } = {})` which: throws `redirect("/admin/login")` when there is no session; throws `redirect("/admin")` with a 403 page when `session.user.role !== "admin"`; throws `redirect("/admin/2fa")` when the user has a verified 2FA session but the current request is not a completed challenge; and — only when `allowUnenrolled` is **not** true — throws `redirect("/admin/2fa/setup")` when `session.user.twoFactorEnabled === false`.
     **Route-group layout split (this is what prevents the redirect loop).** Put the 2FA pages in their own group so they are NOT under the guarded shell:
     - `src/app/(admin-auth)/admin/2fa/setup/page.tsx` and `src/app/(admin-auth)/admin/2fa/page.tsx`, guarded by a layout at `src/app/(admin-auth)/admin/layout.tsx` that calls `requireAdmin({ allowUnenrolled: true })` — it requires a valid session and the `admin` role but does **not** require 2FA to be enrolled.
