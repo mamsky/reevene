@@ -567,7 +567,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(public): add product detail page with gallery, wa cta, and json-ld`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 32. Build the About and How-to-Order pages
+- [x] 32. Build the About and How-to-Order pages
   - **What to do**: Create `src/app/(public)/tentang/page.tsx` rendering the `pages` row with `slug = "tentang"` through `renderMarkdown` inside a prose container, with the brand name in the heading. Create `src/app/(public)/cara-pesan/page.tsx` rendering the `pages` row with `slug = "cara-pesan"` plus a numbered list of active `orderSteps` ordered by `sortOrder`, each with a large step number, title, and description; when there are zero active steps, hide the list and keep only the Markdown body. Both pages: `generateMetadata` from the page title and a 160-char description; a hidden-on-empty fallback so a missing row still renders 200 with the brand name and a short default paragraph.
   - **Must NOT do**: Do not hardcode the step list. Do not render an empty ordered list. Do not let a missing `pages` row 500 the route.
   - **Closes**: GAP-1, GAP-4, GAP-9
