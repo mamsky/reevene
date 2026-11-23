@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { CardPurchase, type SizeOption } from "@/components/card-purchase";
+import { CardPurchase } from "@/components/card-purchase";
 import { formatRupiah } from "@/lib/format";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
+import { resolveSizeOptions, totalStockOf, type SizeOption } from "@/lib/size-options";
 import type { Product, ProductImage } from "@/lib/db/schema";
 
 export type ProductCardData = Pick<Product, "name" | "slug" | "price" | "stock">;
@@ -43,7 +44,7 @@ function ProductImage({ image }: { image: ProductCardProps["image"] }) {
 }
 
 export function ProductCard({ product, image = null, sizes = [] }: ProductCardProps) {
-  const totalStock = sizes.length > 0 ? sizes.reduce((sum, item) => sum + item.stock, 0) : product.stock;
+  const totalStock = totalStockOf(resolveSizeOptions(sizes, product.stock));
   const soldOut = totalStock === 0;
 
   return (

@@ -93,6 +93,56 @@ describe("ProductCard", () => {
     expect(html).not.toContain("999");
   });
 
+  it("offers a size picker instead of an inline select when there are variants", () => {
+    const html = render(
+      createElement(ProductCard, {
+        product: inStock,
+        image,
+        sizes: [
+          { size: "M", stock: 3 },
+          { size: "L", stock: 4 },
+        ],
+      }),
+    );
+
+    expect(html).toContain('data-testid="add-to-cart-open-picker"');
+    expect(html).toContain('data-testid="size-picker"');
+    expect(html).toContain('data-testid="size-choice-M"');
+    expect(html).toContain('data-testid="size-choice-L"');
+    expect(html).not.toContain('data-testid="card-size-select"');
+  });
+
+  it("adds straight to the cart when the product has a single size", () => {
+    const html = render(
+      createElement(ProductCard, {
+        product: inStock,
+        image,
+        sizes: [{ size: "All size", stock: 18 }],
+      }),
+    );
+
+    expect(html).toContain('data-testid="add-to-cart"');
+    expect(html).not.toContain('data-testid="add-to-cart-open-picker"');
+  });
+
+  it("marks a sold-out size inside the picker and shows the remaining count", () => {
+    const html = render(
+      createElement(ProductCard, {
+        product: inStock,
+        image,
+        sizes: [
+          { size: "M", stock: 0 },
+          { size: "L", stock: 4 },
+        ],
+      }),
+    );
+
+    expect(html).toContain('data-testid="size-choice-stock-M"');
+    expect(html).toContain("Habis");
+    expect(html).toContain("4 unit");
+    expect(/data-testid="size-choice-M"[^>]*/.exec(html)?.[0] ?? "").toContain("disabled");
+  });
+
   it("treats an all-zero variant set as sold out", () => {
     const html = render(
       createElement(ProductCard, {

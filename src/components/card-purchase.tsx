@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { AddToCartButton } from "@/components/add-to-cart-button";
-
-export type SizeOption = { size: string; stock: number };
+import { useCart } from "@/components/cart-provider";
+import { SizePickerDialog } from "@/components/size-picker-dialog";
+import { cartKey } from "@/lib/cart";
+import { resolveSizeOptions, type SizeOption } from "@/lib/size-options";
 
 export type CardPurchaseProps = {
   slug: string;
@@ -24,39 +25,75 @@ export function CardPurchase({
   fallbackStock,
   className = "",
 }: CardPurchaseProps) {
-  const options = useMemo<SizeOption[]>(
-    () => (sizes.length > 0 ? sizes : [{ size: "All size", stock: fallbackStock }]),
-    [sizes, fallbackStock],
-  );
+  const { add, items } = useCart();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const [selected, setSelected] = useState(() => options.find((item) => item.stock > 0)?.size ?? options[0]?.size ?? "All size");
+  const options = resolveSizeOptions(sizes, fallbackStock);
+  const totalStock = options.reduce((sum, item) => sum + item.stock, 0);
+  const soldOut = totalStock === 0;
+  // With one real variant there is nothing to choose, so the button adds
+  // straight away; two or more sizes open the picker first.
+  const hasChoice = sizes.length > 1;
 
-  const active = options.find((item) => item.size === selected) ?? options[0] ?? { size: "All size", stock: 0 };
+  const inCartBySize: Record<string, number> = {};
+  for (const option of options) {
+    const match = items.find((item) => cartKey(item) === cartKey({ slug, size: option.size }));
+    inCartBySize[option.size] = match?.qty ?? 0;
+  }
+
+  const atCeiling = options.every((option) => (inCartBySize[option.size] ?? 0) >= option.stock);
+
+  if (soldOut) {
+    return (
+      <span
+        data-testid="add-to-cart-disabled"
+        aria-disabled="true"
+        className={`inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-neutral-200 bg-neutral-100 px-4 py-2 text-sm font-semibold text-neutral-500 ${className}`}
+      >
+        Stok habis
+      </span>
+    );
+  }
+
+  const onlyOption = options[0] ?? { size: "All size", stock: 0 };
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      {sizes.length > 0 ? (
-        <label className="block">
-          <span className="sr-only">Ukuran</span>
-          <select
-            data-testid="card-size-select"
-            value={active.size}
-            onChange={(event) => setSelected(event.target.value)}
-            className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-700 focus:border-neutral-900 focus:outline-none"
-          >
-            {options.map((item) => (
-              <option key={item.size} value={item.size} disabled={item.stock === 0}>
-                {item.size} · {item.stock === 0 ? "habis" : `${item.stock} unit`}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
+    <>
+      <button
+        type="button"
+        data-testid={hasChoice ? "add-to-cart-open-picker" : "add-to-cart"}
+        aria-disabled={atCeiling}
+        onClick={() => {
+          if (atCeiling) return;
+          if (hasChoice) {
+            setPickerOpen(true);
+            return;
+          }
+          add({ slug, name, size: onlyOption.size, price, stock: onlyOption.stock });
+        }}
+        className={`inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+          atCeiling
+            ? "cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-500"
+            : "border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50"
+        } ${className}`}
+      >
+        {atCeiling ? "Jumlah maksimum" : "Tambah ke keranjang"}
+      </button>
 
-      <AddToCartButton
-        product={{ slug, name, size: active.size, price, stock: active.stock }}
-        className="w-full"
+      <SizePickerDialog
+        open={pickerOpen}
+        productName={name}
+        price={price}
+        options={options}
+        inCartBySize={inCartBySize}
+        onPick={(size) => {
+          const chosen = options.find((option) => option.size === size);
+          if (!chosen) return;
+          add({ slug, name, size: chosen.size, price, stock: chosen.stock });
+          setPickerOpen(false);
+        }}
+        onClose={() => setPickerOpen(false)}
       />
-    </div>
+    </>
   );
 }

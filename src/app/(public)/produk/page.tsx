@@ -5,12 +5,14 @@ import { and, asc, count, desc, eq, isNull, like, sql } from "drizzle-orm";
 import { ProductCard } from "@/components/product-card";
 import { db } from "@/lib/db";
 import { categories, productImages, products } from "@/lib/db/schema";
+import { loadSizeOptionsByProduct } from "@/lib/product-sizes";
 import { getSiteSettings } from "@/lib/settings";
 
 const PAGE_SIZE = 24;
 const MAX_QUERY_LENGTH = 100;
 
 const PRODUCT_COLUMNS = {
+  id: products.id,
   name: products.name,
   slug: products.slug,
   price: products.price,
@@ -183,6 +185,8 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
     .limit(PAGE_SIZE)
     .offset(offset);
 
+  const sizeOptions = await loadSizeOptionsByProduct(rows.map(({ product }) => product.id));
+
   const countByCategory = new Map<string, number>();
   for (const row of categoryCounts) {
     if (row.categoryId) countByCategory.set(row.categoryId, Number(row.total ?? 0));
@@ -267,7 +271,12 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
             className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
           >
             {rows.map(({ product, image }) => (
-              <ProductCard key={product.slug} product={product} image={image} />
+              <ProductCard
+                key={product.slug}
+                product={product}
+                image={image}
+                sizes={sizeOptions.get(product.id) ?? []}
+              />
             ))}
           </div>
 

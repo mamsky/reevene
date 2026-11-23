@@ -8,6 +8,7 @@ import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductPurchase } from "@/components/product-purchase";
 import { db } from "@/lib/db";
+import { loadSizeOptionsByProduct } from "@/lib/product-sizes";
 import { categories, productImages, products, productVariants } from "@/lib/db/schema";
 import { formatRupiah } from "@/lib/format";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
@@ -118,6 +119,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
   const related = product.categoryId
     ? await db
         .select({
+          id: products.id,
           name: products.name,
           slug: products.slug,
           price: products.price,
@@ -135,6 +137,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
         .orderBy(asc(products.sortOrder), desc(products.updatedAt))
         .limit(RELATED_LIMIT)
     : [];
+
+  const relatedSizes = await loadSizeOptionsByProduct(related.map((item) => item.id));
 
   const galleryImages = images.map((image) => ({
     id: image.id,
@@ -251,7 +255,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
           >
             {related.map((item) => (
-              <ProductCard key={item.slug} product={item} />
+              <ProductCard
+                key={item.slug}
+                product={item}
+                sizes={relatedSizes.get(item.id) ?? []}
+              />
             ))}
           </div>
         </section>

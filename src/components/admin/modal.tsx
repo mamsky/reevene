@@ -56,7 +56,7 @@ export function Modal({ open, title, onClose, children, testId = "modal", size =
       ref={ref}
       data-testid={testId}
       aria-label={title}
-      className={`w-[calc(100vw-2rem)] ${
+      className={`m-auto w-[calc(100vw-2rem)] ${
         size === "lg" ? "max-w-3xl" : "max-w-lg"
       } rounded-xl border border-neutral-200 bg-white p-0 shadow-xl backdrop:bg-neutral-900/40`}
     >

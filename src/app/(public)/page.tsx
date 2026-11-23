@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { ProductCard } from "@/components/product-card";
 import { db } from "@/lib/db";
+import { loadSizeOptionsByProduct } from "@/lib/product-sizes";
 import { banners, productImages, products } from "@/lib/db/schema";
 import { mediaUrl } from "@/lib/media";
 import { getSiteSettings } from "@/lib/settings";
@@ -14,6 +15,7 @@ const FEATURED_LIMIT = 8;
 const CATALOG_LIMIT = 12;
 
 const PRODUCT_COLUMNS = {
+  id: products.id,
   name: products.name,
   slug: products.slug,
   price: products.price,
@@ -130,6 +132,10 @@ export default async function HomePage() {
 
   const catalogEmpty = catalogRows.length === 0;
 
+  const sizeOptions = await loadSizeOptionsByProduct(
+    [...featuredRows, ...catalogRows].map(({ product }) => product.id),
+  );
+
   return (
     <div>
       <h1 className="sr-only">{settings.brandName}</h1>
@@ -140,7 +146,12 @@ export default async function HomePage() {
           <SectionHeading id="featured-heading">Produk Unggulan</SectionHeading>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {featuredRows.map(({ product, image }) => (
-              <ProductCard key={product.slug} product={product} image={image} />
+              <ProductCard
+                key={product.slug}
+                product={product}
+                image={image}
+                sizes={sizeOptions.get(product.id) ?? []}
+              />
             ))}
           </div>
         </section>
@@ -167,7 +178,12 @@ export default async function HomePage() {
           </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {catalogRows.map(({ product, image }) => (
-              <ProductCard key={product.slug} product={product} image={image} />
+              <ProductCard
+                key={product.slug}
+                product={product}
+                image={image}
+                sizes={sizeOptions.get(product.id) ?? []}
+              />
             ))}
           </div>
         </section>
