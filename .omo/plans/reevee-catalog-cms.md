@@ -578,7 +578,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(public): add about and how-to-order pages driven by cms content`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 33. Build the Contact page with map, socials, and a deep-link form
+- [x] 33. Build the Contact page with map, socials, and a deep-link form
   - **What to do**: Create `src/app/(public)/kontak/page.tsx`. Sections: (1) contact info from `siteSettings` (address, email as `mailto:`, phone as `tel:` with the display value shown and the raw value in the href); (2) a responsive Google Maps `<iframe>` built from `siteSettings.mapsEmbedUrl` with `loading="lazy"`, `referrerPolicy="no-referrer-when-downgrade"`, a `title` attribute, and `allowFullScreen` — the whole section hidden when the URL is null; (3) social links from the `socialLinks` table as icon buttons with `aria-label` and `rel="noopener noreferrer"`; (4) a **deep-link form** (Client Component) with name, message, and a submit button labelled `Kirim via WhatsApp` that builds `https://wa.me/<waNumber>?text=<encoded composed message>` from the field values plus the brand name, plus a secondary `Kirim via Email` that builds a `mailto:` with a subject and body. No data leaves the browser. Show a small note: `Pesan akan dibuka di aplikasi WhatsApp/email Anda.`
   - **Must NOT do**: Do not POST anywhere. Do not add a Server Action or API route for the contact form. Do not store submitted values. Do not inject `mapsEmbedUrl` into raw HTML — validate it starts with `https://www.google.com/maps/embed` before rendering, otherwise hide the section.
   - **Closes**: GAP-1, GAP-4, GAP-9
