@@ -1,7 +1,176 @@
-export default function Page() {
+import Link from "next/link";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+
+import { ProductCard } from "@/components/product-card";
+import { db } from "@/lib/db";
+import { banners, productImages, products } from "@/lib/db/schema";
+import { mediaUrl } from "@/lib/media";
+import { getSiteSettings } from "@/lib/settings";
+
+export const revalidate = 60;
+
+const FEATURED_LIMIT = 8;
+const CATALOG_LIMIT = 12;
+
+const PRODUCT_COLUMNS = {
+  name: products.name,
+  slug: products.slug,
+  price: products.price,
+  stock: products.stock,
+};
+
+const IMAGE_COLUMNS = {
+  storageKey: productImages.storageKey,
+  width: productImages.width,
+  height: productImages.height,
+  alt: productImages.alt,
+};
+
+function productQuery() {
+  return db
+    .select({ product: PRODUCT_COLUMNS, image: IMAGE_COLUMNS })
+    .from(products)
+    .leftJoin(
+      productImages,
+      and(eq(productImages.productId, products.id), eq(productImages.isPrimary, true)),
+    );
+}
+
+const visible = () => and(eq(products.isActive, true), isNull(products.deletedAt));
+const order = () => [asc(products.sortOrder), desc(products.updatedAt)] as const;
+
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+
+  // `seoTitle` is a complete title (it already names the brand), so opt out of
+  // the root layout's `%s · Reevene` template instead of appending the brand twice.
+  return {
+    title: { absolute: settings.seoTitle || settings.brandName || "Katalog Produk" },
+    description: settings.seoDescription || undefined,
+  };
+}
+
+function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Beranda</h1>
+    <div className="mb-4 flex items-baseline justify-between gap-4">
+      <h2 id={id} className="text-lg font-semibold tracking-tight text-neutral-900">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
+  if (items.length === 0) return null;
+
+  return (
+    <section aria-labelledby="banner-heading" className="bg-neutral-50">
+      <h2 id="banner-heading" className="sr-only">
+        Promo
+      </h2>
+      <div
+        data-testid="banner-strip"
+        className="mx-auto flex max-w-6xl snap-x snap-mandatory gap-4 overflow-x-auto px-4 py-6"
+      >
+        {items.map((banner) => (
+          <article
+            key={banner.id}
+            className="relative min-w-full snap-start overflow-hidden rounded-xl bg-neutral-900"
+          >
+            {banner.imageKey ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={mediaUrl(banner.imageKey)}
+                alt=""
+                className="h-56 w-full object-cover opacity-70 sm:h-72"
+              />
+            ) : (
+              <div className="h-56 w-full bg-gradient-to-br from-emerald-700 to-neutral-900 sm:h-72" />
+            )}
+
+            <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 text-white sm:p-10">
+              <p className="text-xl font-semibold sm:text-3xl">{banner.title}</p>
+              {banner.subtitle ? (
+                <p className="max-w-prose text-sm text-white/85 sm:text-base">{banner.subtitle}</p>
+              ) : null}
+              {banner.ctaLabel && banner.ctaHref ? (
+                <Link
+                  href={banner.ctaHref}
+                  className="mt-2 inline-flex w-fit rounded-lg bg-white px-4 py-2 text-sm font-semibold text-neutral-900"
+                >
+                  {banner.ctaLabel}
+                </Link>
+              ) : null}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default async function HomePage() {
+  const [settings, bannerRows, featuredRows, catalogRows] = await Promise.all([
+    getSiteSettings(),
+    db
+      .select()
+      .from(banners)
+      .where(eq(banners.isActive, true))
+      .orderBy(asc(banners.sortOrder), desc(banners.updatedAt)),
+    productQuery()
+      .where(and(visible(), eq(products.isFeatured, true)))
+      .orderBy(...order())
+      .limit(FEATURED_LIMIT),
+    productQuery()
+      .where(visible())
+      .orderBy(...order())
+      .limit(CATALOG_LIMIT),
+  ]);
+
+  const catalogEmpty = catalogRows.length === 0;
+
+  return (
+    <div>
+      <h1 className="sr-only">{settings.brandName}</h1>
+      <BannerSection items={bannerRows} />
+
+      {featuredRows.length > 0 ? (
+        <section aria-labelledby="featured-heading" className="mx-auto max-w-6xl px-4 pt-10">
+          <SectionHeading id="featured-heading">Produk Unggulan</SectionHeading>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {featuredRows.map(({ product, image }) => (
+              <ProductCard key={product.slug} product={product} image={image} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {catalogEmpty ? (
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <p data-testid="home-empty" className="text-sm text-neutral-600">
+            Belum ada produk yang ditampilkan.
+          </p>
+        </section>
+      ) : (
+        <section aria-labelledby="catalog-heading" className="mx-auto max-w-6xl px-4 py-10">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 id="catalog-heading" className="text-lg font-semibold tracking-tight text-neutral-900">
+              Semua Produk
+            </h2>
+            <Link
+              href="/produk"
+              className="text-sm font-medium text-emerald-700 hover:text-emerald-800"
+            >
+              Lihat semua produk
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {catalogRows.map(({ product, image }) => (
+              <ProductCard key={product.slug} product={product} image={image} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
