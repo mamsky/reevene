@@ -538,7 +538,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(public): add product card and server-built whatsapp order button`
   - **Recommended task executor category**: deep-low
 
-- [ ] 30. Build the product list page with category filter and pagination
+- [x] 30. Build the product list page with category filter and pagination
   - **What to do**: Create `src/app/(public)/produk/page.tsx` accepting `searchParams: { kategori?: string; q?: string; page?: string }`. Query active, non-deleted products joined to their primary image, filtered by category slug when provided and by a `LIKE` name match when `q` is provided (max 100 chars, escaped), ordered by `sortOrder` then `updatedAt` desc, paginated at 24 per page with real `limit`/`offset` and a total count. Render a category chip row (Semua + each category with a product count), a search input that submits via GET (no client JS required), the card grid, and previous/next pagination preserving the current filters. When the result set is empty, render `Tidak ada produk yang cocok.` with a reset link. Set `generateMetadata` from the active filters so each filter state has a distinct title.
   - **Must NOT do**: Do not paginate in memory. Do not allow `page` above the last page to 500 (clamp it). Do not reflect `q` into the page unescaped. Do not fetch images for products that are not on the current page (avoid an N+1 by joining).
   - **Closes**: GAP-1, GAP-6, GAP-9
