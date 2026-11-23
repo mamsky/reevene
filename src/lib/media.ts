@@ -102,6 +102,15 @@ export function mediaUrl(key: string): string {
 }
 
 /**
+ * The uploader always writes a 640 px `-sm` sibling next to the full-size file
+ * (see `src/lib/upload.ts`), so the small variant key is derivable from the
+ * large one without a second database read.
+ */
+export function smallMediaUrl(key: string): string {
+  return mediaUrl(key.replace(/\.webp$/, "-sm.webp"));
+}
+
+/**
  * Keys failing `MEDIA_KEY_PATTERN` are skipped, not returned: a stray file
  * dropped into `MEDIA_ROOT` must never become a deletable library entry.
  */
