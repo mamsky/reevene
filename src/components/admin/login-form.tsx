@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -58,7 +59,7 @@ export function LoginForm({ next }: { next: string }) {
       return;
     }
 
-    router.push(next);
+    router.push(next as Route);
     router.refresh();
   }
 

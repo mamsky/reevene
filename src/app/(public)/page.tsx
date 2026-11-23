@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
@@ -95,7 +96,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
               ) : null}
               {banner.ctaLabel && banner.ctaHref ? (
                 <Link
-                  href={banner.ctaHref}
+                  href={banner.ctaHref as Route}
                   className="mt-2 inline-flex w-fit rounded-lg bg-white px-4 py-2 text-sm font-semibold text-neutral-900"
                 >
                   {banner.ctaLabel}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { and, asc, count, desc, eq, gt, isNull, sum } from "drizzle-orm";
 
@@ -23,7 +23,7 @@ function StatCard({
   label: string;
   value: string;
   hint?: string;
-  href?: string;
+  href?: Route;
   testId: string;
 }) {
   const body = (

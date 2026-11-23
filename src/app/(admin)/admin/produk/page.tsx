@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import {
@@ -37,7 +37,7 @@ const STATUS_LABELS: Record<ProductStatusFilter, string> = {
 function buildQuery(
   base: Record<string, string | undefined>,
   patch: Record<string, string | undefined>,
-): string {
+): Route {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries({ ...base, ...patch })) {
     if (value) params.set(key, value);

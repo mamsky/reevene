@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { and, asc, count, desc, eq, isNull, like, sql } from "drizzle-orm";
 
@@ -52,7 +53,7 @@ function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-function buildHref(next: { categorySlug?: string; q?: string; page?: number }): string {
+function buildHref(next: { categorySlug?: string; q?: string; page?: number }): Route {
   const params = new URLSearchParams();
   if (next.categorySlug) params.set("kategori", next.categorySlug);
   if (next.q) params.set("q", next.q);
@@ -96,7 +97,7 @@ function CategoryChip({
   count,
   children,
 }: {
-  href: string;
+  href: Route;
   active: boolean;
   count: number;
   children: React.ReactNode;

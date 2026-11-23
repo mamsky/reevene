@@ -1,5 +1,6 @@
 "use server";
 
+import type { Route } from "next";
 import { and, asc, count, desc, eq, isNull, like, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,7 +10,6 @@ import { db } from "@/lib/db";
 import { categories, productImages, products } from "@/lib/db/schema";
 import { deleteMedia } from "@/lib/media";
 import { requireAdmin } from "@/lib/session";
-import { slugify } from "@/lib/slug";
 import { processUpload, UploadError } from "@/lib/upload";
 import { productSchema } from "@/lib/validation/product";
 
@@ -702,7 +702,7 @@ export async function deleteProduct(
 
   revalidateProductSurfaces(row.slug);
 
-  redirect("/admin/sampah?dihapus=" + encodeURIComponent(row.name));
+  redirect((`/admin/sampah?dihapus=${encodeURIComponent(row.name)}`) as Route);
 }
 
 export async function restoreProduct(
@@ -736,7 +736,7 @@ export async function restoreProduct(
 
   revalidateProductSurfaces(row.slug);
 
-  redirect("/admin/produk?dipulihkan=" + encodeURIComponent(row.name));
+  redirect((`/admin/produk?dipulihkan=${encodeURIComponent(row.name)}`) as Route);
 }
 
 /**
@@ -805,7 +805,7 @@ export async function purgeProduct(
 
   revalidateProductSurfaces(row.slug);
 
-  redirect("/admin/sampah?dihapus-permanen=" + encodeURIComponent(row.name));
+  redirect((`/admin/sampah?dihapus-permanen=${encodeURIComponent(row.name)}`) as Route);
 }
 
 export async function listTrashedProducts(): Promise<TrashListResult> {
