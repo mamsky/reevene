@@ -50,6 +50,8 @@ next-env.d.ts
 .omo/evidence/
 test-results/
 playwright-report/
+# Captured TOTP secret for the E2E admin login; must never be committed.
+/.auth/
 
 # Playwright MCP browser artifacts
 .playwright-mcp/
