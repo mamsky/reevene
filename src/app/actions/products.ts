@@ -7,11 +7,11 @@ import { redirect } from "next/navigation";
 
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
-import { categories, productImages, products } from "@/lib/db/schema";
+import { categories, productImages, products, productVariants } from "@/lib/db/schema";
 import { deleteMedia } from "@/lib/media";
 import { requireAdmin } from "@/lib/session";
 import { processUpload, UploadError } from "@/lib/upload";
-import { productSchema } from "@/lib/validation/product";
+import { productSchema, productVariantListSchema } from "@/lib/validation/product";
 
 import type {
   GalleryActionState,
@@ -94,6 +94,34 @@ async function isSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
   return existing.id !== excludeId;
 }
 
+type ParsedVariants = { sizes: { size: string; stock: number }[] };
+
+function parseVariants(raw: FormDataEntryValue | null): ParsedVariants | { error: string } {
+  if (typeof raw !== "string" || raw.trim() === "") return { sizes: [] };
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { error: "Format ukuran tidak valid." };
+  }
+  if (!Array.isArray(json)) return { error: "Format ukuran tidak valid." };
+
+  const entries = json
+    .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    .map((item) => ({ size: String(item.size ?? ""), stock: Number(item.stock ?? 0) }))
+    .filter((item) => item.size.trim() !== "" || item.stock !== 0);
+
+  const parsed = productVariantListSchema.safeParse(entries);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Data ukuran tidak valid." };
+  }
+  return { sizes: parsed.data };
+}
+
+function totalStock(sizes: { stock: number }[]): number {
+  return sizes.reduce((sum, item) => sum + item.stock, 0);
+}
+
 function revalidateProductSurfaces(slug?: string): void {
   revalidatePath("/admin/produk");
   revalidatePath("/admin/sampah");
@@ -135,12 +163,17 @@ export async function createProduct(
   }
 
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+  const variants = parseVariants(formData.get("variants"));
+  if ("error" in variants) {
+    return { status: "error", message: variants.error, fieldErrors: { stock: variants.error }, code: "INVALID_INPUT" };
+  }
+
   const parsed = productSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description") ?? "",
     price: Number(rawPrice),
-    stock: Number(rawStock),
+    stock: variants.sizes.length > 0 ? totalStock(variants.sizes) : Number(rawStock),
     categoryId: rawCategory === "" ? null : rawCategory,
     isFeatured: formData.get("isFeatured") ?? false,
     isActive: formData.get("isActive") ?? false,
@@ -179,6 +212,17 @@ export async function createProduct(
         isActive: parsed.data.isActive,
         sortOrder: parsed.data.sortOrder,
       });
+
+      if (variants.sizes.length > 0) {
+        await tx.insert(productVariants).values(
+          variants.sizes.map((item, index) => ({
+            productId,
+            size: item.size,
+            stock: item.stock,
+            sortOrder: index,
+          })),
+        );
+      }
 
       let index = 0;
       for (const file of files) {
@@ -219,6 +263,7 @@ export async function createProduct(
       isActive: parsed.data.isActive,
       sortOrder: parsed.data.sortOrder,
       imageCount: files.length,
+      sizes: variants.sizes,
     },
   });
 
@@ -261,12 +306,21 @@ export async function updateProduct(
   }
 
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+  const variants = parseVariants(formData.get("variants"));
+  if ("error" in variants) {
+    return {
+      status: "error",
+      message: variants.error,
+      fieldErrors: { stock: variants.error },
+      code: "INVALID_INPUT",
+    };
+  }
   const parsed = productSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description") ?? "",
     price: Number(rawPrice),
-    stock: Number(rawStock),
+    stock: variants.sizes.length > 0 ? totalStock(variants.sizes) : Number(rawStock),
     categoryId: rawCategory === "" ? null : rawCategory,
     isFeatured: formData.get("isFeatured") ?? false,
     isActive: formData.get("isActive") ?? false,
@@ -298,6 +352,12 @@ export async function updateProduct(
     .where(eq(productImages.productId, id))
     .orderBy(asc(productImages.sortOrder));
 
+  const beforeSizes = await db
+    .select({ size: productVariants.size, stock: productVariants.stock })
+    .from(productVariants)
+    .where(eq(productVariants.productId, id))
+    .orderBy(asc(productVariants.sortOrder));
+
   const keptIds = new Set(
     gallery
       .filter((entry) => entry.key.startsWith(EXISTING_PREFIX))
@@ -325,6 +385,18 @@ export async function updateProduct(
           updatedAt: new Date(),
         })
         .where(eq(products.id, id));
+
+      await tx.delete(productVariants).where(eq(productVariants.productId, id));
+      if (variants.sizes.length > 0) {
+        await tx.insert(productVariants).values(
+          variants.sizes.map((item, index) => ({
+            productId: id,
+            size: item.size,
+            stock: item.stock,
+            sortOrder: index,
+          })),
+        );
+      }
 
       if (removedRows.length > 0) {
         await tx.delete(productImages).where(
@@ -394,6 +466,7 @@ export async function updateProduct(
       isActive: before.isActive,
       sortOrder: before.sortOrder,
       imageCount: existingRows.length,
+      sizes: beforeSizes,
     },
     after: {
       name: parsed.data.name,
@@ -405,6 +478,7 @@ export async function updateProduct(
       isActive: parsed.data.isActive,
       sortOrder: parsed.data.sortOrder,
       imageCount: keptIds.size + files.length,
+      sizes: variants.sizes,
     },
   });
 
@@ -658,7 +732,13 @@ export async function getProductForEdit(productId: string) {
     .where(eq(productImages.productId, productId))
     .orderBy(asc(productImages.sortOrder));
 
-  return { product, images };
+  const sizes = await db
+    .select({ size: productVariants.size, stock: productVariants.stock })
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId))
+    .orderBy(asc(productVariants.sortOrder), asc(productVariants.size));
+
+  return { product: { ...product, sizes }, images };
 }
 
 async function loadProductForTrash(productId: string) {

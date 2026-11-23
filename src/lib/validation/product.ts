@@ -31,6 +31,36 @@ export const productSchema = z.object({
 
 export type ProductInput = z.infer<typeof productSchema>;
 
+export const productVariantSchema = z.object({
+  size: z
+    .string()
+    .trim()
+    .min(1, "Ukuran wajib diisi")
+    .max(40, "Ukuran maksimal 40 karakter"),
+  stock: z
+    .number()
+    .int("Stok ukuran harus bilangan bulat")
+    .min(0, "Stok ukuran tidak boleh negatif")
+    .max(1_000_000, "Stok ukuran maksimal 1.000.000"),
+});
+
+export type ProductVariantInput = z.infer<typeof productVariantSchema>;
+
+export const MAX_PRODUCT_VARIANTS = 50;
+
+/**
+ * Rejects duplicate size names case-insensitively, because "M" and "m" would
+ * otherwise both insert and collide on the table's unique index, surfacing as an
+ * opaque database error instead of a form message.
+ */
+export const productVariantListSchema = z
+  .array(productVariantSchema)
+  .max(MAX_PRODUCT_VARIANTS, `Maksimal ${MAX_PRODUCT_VARIANTS} ukuran per produk`)
+  .refine(
+    (list) => new Set(list.map((item) => item.size.toLowerCase())).size === list.length,
+    "Nama ukuran tidak boleh sama",
+  );
+
 export const productCreateSchema = productSchema;
 export const productUpdateSchema = productSchema.partial().extend({ id: idSchema });
 

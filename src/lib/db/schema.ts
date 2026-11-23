@@ -251,6 +251,37 @@ export const productImages = mysqlTable(
   ],
 );
 
+/**
+ * Per-size stock. A product with no rows here has no size choice and falls back
+ * to `products.stock`; as soon as one row exists it becomes the only source of
+ * truth, so the two numbers can never disagree in the UI.
+ *
+ * `size` is free text because the catalogue mixes apparel (S/M/L), footwear
+ * (38–45) and one-size accessories; an enum would force a schema change per
+ * product type.
+ */
+export const productVariants = mysqlTable(
+  "productVariants",
+  {
+    id: id(),
+    productId: varchar("productId", { length: 36 }).notNull(),
+    size: varchar("size", { length: 40 }).notNull(),
+    stock: int("stock", { unsigned: true }).notNull().default(0),
+    sortOrder: int("sortOrder").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("productVariants_product_size_unique").on(t.productId, t.size),
+    index("productVariants_product_sort_idx").on(t.productId, t.sortOrder),
+    foreignKey({
+      columns: [t.productId],
+      foreignColumns: [products.id],
+      name: "productVariants_productId_fk",
+    })
+      .onDelete("cascade")
+      .onUpdate("cascade"),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Editable site content
 // ---------------------------------------------------------------------------

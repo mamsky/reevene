@@ -13,7 +13,7 @@
  */
 import "dotenv/config";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { auth } from "../src/lib/auth";
 import { db, pool } from "../src/lib/db";
@@ -21,6 +21,7 @@ import {
   categories,
   orderSteps,
   pages,
+  productVariants,
   products,
   siteSettings,
   socialLinks,
@@ -34,10 +35,9 @@ const DEFAULT_WA_NUMBER = "628000000000";
 const WA_MESSAGE_TEMPLATE = `Halo {brand}, saya mau pesan:
 
 *{product}*
-Harga: {price}
-Link: {url}
-
-Apakah stok masih tersedia?`;
+Ukuran: {size}
+Jumlah: {qty}
+Harga: {price}`;
 
 /**
  * `orderSteps` and `socialLinks` have no natural unique key (a shop may repeat a
@@ -397,6 +397,11 @@ async function main(): Promise<void> {
         categorySlug: "pakaian",
         isFeatured: true,
         sortOrder: 1,
+        sizes: [
+          { size: "S", stock: 6 },
+          { size: "M", stock: 10 },
+          { size: "L", stock: 8 },
+        ],
       },
       {
         name: "Kemeja Linen Krem",
@@ -407,6 +412,11 @@ async function main(): Promise<void> {
         categorySlug: "pakaian",
         isFeatured: true,
         sortOrder: 2,
+        sizes: [
+          { size: "M", stock: 5 },
+          { size: "L", stock: 4 },
+          { size: "XL", stock: 3 },
+        ],
       },
       {
         name: "Jaket Bomber Navy",
@@ -417,6 +427,10 @@ async function main(): Promise<void> {
         categorySlug: "pakaian",
         isFeatured: false,
         sortOrder: 3,
+        sizes: [
+          { size: "M", stock: 3 },
+          { size: "L", stock: 4 },
+        ],
       },
       {
         name: "Tas Kanvas Serut",
@@ -427,6 +441,7 @@ async function main(): Promise<void> {
         categorySlug: "aksesori",
         isFeatured: false,
         sortOrder: 4,
+        sizes: [{ size: "All size", stock: 18 }],
       },
       {
         name: "Topi Baseball Polos",
@@ -439,6 +454,7 @@ async function main(): Promise<void> {
         categorySlug: "aksesori",
         isFeatured: false,
         sortOrder: 5,
+        sizes: [{ size: "All size", stock: 0 }],
       },
       {
         name: "Gantungan Kunci Kulit",
@@ -449,6 +465,7 @@ async function main(): Promise<void> {
         categorySlug: "lainnya",
         isFeatured: false,
         sortOrder: 6,
+        sizes: [{ size: "All size", stock: 40 }],
       },
     ];
     const productCounts = emptyCounts();
@@ -478,6 +495,25 @@ async function main(): Promise<void> {
               sortOrder: row.sortOrder,
             })
             .onDuplicateKeyUpdate({ set: { slug: row.slug } });
+
+          const [saved] = await tx
+            .select({ id: products.id })
+            .from(products)
+            .where(eq(products.slug, row.slug))
+            .limit(1);
+          if (!saved) return;
+
+          await tx
+            .insert(productVariants)
+            .values(
+              row.sizes.map((item, index) => ({
+                productId: saved.id,
+                size: item.size,
+                stock: item.stock,
+                sortOrder: index,
+              })),
+            )
+            .onDuplicateKeyUpdate({ set: { stock: sql`VALUES(stock)` } });
         },
       );
     }
