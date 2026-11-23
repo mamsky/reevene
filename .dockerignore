@@ -1,0 +1,25 @@
+# Build context exclusions. Keeping this tight matters twice over: the image
+# stays small, and a stray .env in the context would otherwise be copied into
+# .next/standalone by Next and shipped as a secret.
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+node_modules
+.next
+.git
+.gitignore
+.omo
+media
+test-results
+playwright-report
+docs
+e2e
+coverage
+
+*.log
+.DS_Store
+Thumbs.db
+.vscode
+.idea
