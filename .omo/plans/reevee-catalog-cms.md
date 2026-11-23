@@ -212,7 +212,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
     - `products`: `name`, `slug` unique, `description` text (Markdown), `price` int (Rupiah, non-negative), `stock` int (non-negative), `categoryId` nullable FK → `categories.id` on delete set null, `isFeatured` bool default false, `isActive` bool default true, `sortOrder` int default 0, timestamps, `deletedAt` nullable. Indexes: `(isActive, deletedAt)`, `(isFeatured, deletedAt)`, `(categoryId)`, `(deletedAt, sortOrder)`.
     - `productImages`: `productId` FK cascade, `storageKey` varchar(255), `width` int, `height` int, `alt` varchar(255), `sortOrder` int, `isPrimary` bool default false. Index `(productId, sortOrder)`.
     - `banners`: `title`, `subtitle` nullable, `imageKey` nullable, `ctaLabel` nullable, `ctaHref` nullable, `isActive` bool default true, `sortOrder` int, timestamps.
-    - `pages`: `slug` unique (values `tentang`, `cara-pesan`, `kontak`), `title`, `bodyMarkdown` text, timestamps.
+    - `pages`: `slug` unique (values `tentang`, `cara-pesan`, `kontak`), `title`, `bodyHtml` text (rich text from CKEditor, sanitised with DOMPurify on write), timestamps.
     - `orderSteps`: `title`, `description` text, `sortOrder` int, `isActive` bool default true.
     - `socialLinks`: `platform` varchar(50), `label`, `url` varchar(500), `sortOrder` int, `isActive` bool default true.
     - `siteSettings`: singleton row with `id` varchar(36) default `"singleton"`; `brandName`, `tagline`, `logoKey` nullable, `waNumber` varchar(20), `waMessageTemplate` text, `addressLine` text, `mapsEmbedUrl` varchar(1000) nullable, `email` nullable, `phoneDisplay` nullable, `seoTitle`, `seoDescription`, timestamps.
