@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { SiteSettings, SocialLink } from "@/lib/db/schema";
 
 import { NAV_ITEMS } from "./public-header";
+import { SocialIcon } from "./social-icon";
 
 export function PublicFooter({
   settings,
@@ -31,9 +32,10 @@ export function PublicFooter({
                     rel="noopener noreferrer"
                     aria-label={social.label}
                     title={social.label}
-                    className="text-sm font-medium text-neutral-700 underline underline-offset-2 hover:text-neutral-900"
+                    data-testid="footer-social"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-neutral-900 hover:text-neutral-900"
                   >
-                    {social.label}
+                    <SocialIcon platform={social.platform} />
                   </a>
                 </li>
               ))}
