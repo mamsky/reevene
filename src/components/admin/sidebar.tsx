@@ -1,18 +1,18 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 
-type NavLink = { label: string; href: string; exact?: boolean; prefix?: string };
+type NavLink = { label: string; href: Route; exact?: boolean; prefix?: string };
 
 type NavSection = { title: string; links: NavLink[] };
 
@@ -32,7 +32,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Banner", href: "/admin/banner", prefix: "/admin/banner" },
       {
         label: "Halaman",
-        href: "/admin/halaman/tentang",
+        href: "/admin/halaman/tentang" as Route,
         prefix: "/admin/halaman",
       },
       {
@@ -79,9 +79,13 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setOpen(false), []);
   const toggle = useCallback(() => setOpen((current) => !current), []);
 
-  useEffect(() => {
-    close();
-  }, [pathname, close]);
+  // React's documented alternative to a reset effect: adjust during render so
+  // navigating does not cost an extra paint with the drawer still open.
+  const [renderedPathname, setRenderedPathname] = useState(pathname);
+  if (pathname !== renderedPathname) {
+    setRenderedPathname(pathname);
+    setOpen(false);
+  }
 
   const value = useMemo<SidebarContextValue>(
     () => ({ open, toggle, close }),
