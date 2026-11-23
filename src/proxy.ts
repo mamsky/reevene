@@ -50,11 +50,16 @@ type CspOptions = { nonce?: string; isProduction: boolean };
  * the static rendering the catalog depends on.
  */
 function buildCsp({ nonce, isProduction }: CspOptions): string {
+  // React's development build reconstructs component stacks with eval(), so a
+  // policy without 'unsafe-eval' fills the dev console with CSP errors and
+  // disables the error overlay's stack traces. Production never gets it.
+  const evalSource = isProduction ? "" : " 'unsafe-eval'";
+
   const directives = [
     "default-src 'self'",
     nonce
-      ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`
-      : "script-src 'self' 'unsafe-inline'",
+      ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalSource}`
+      : `script-src 'self' 'unsafe-inline'${evalSource}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
