@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { orderSteps } from "@/lib/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { orderStepSchema } from "@/lib/validation/orderStep";
+import { idListSchema, readId } from "@/lib/validation/shared";
 
 import {
   MAX_ORDER_STEPS,
@@ -106,7 +107,10 @@ export async function updateStep(
 ): Promise<OrderStepActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Langkah tidak ditemukan." };
+  }
   const parsed = readStepForm(formData);
   if (!parsed.success) {
     return {
@@ -160,7 +164,10 @@ export async function deleteStep(
 ): Promise<OrderStepActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Langkah tidak ditemukan." };
+  }
   const [before] = await db.select().from(orderSteps).where(eq(orderSteps.id, id)).limit(1);
   if (!before) {
     return { status: "error", message: "Langkah tidak ditemukan." };
@@ -195,14 +202,11 @@ export async function reorderSteps(
 ): Promise<OrderStepActionState> {
   await requireAdmin();
 
-  const ids = String(formData.get("order") ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  if (ids.length === 0) {
+  const parsed = idListSchema.safeParse(formData.get("order") ?? "");
+  if (!parsed.success) {
     return { status: "error", message: "Tidak ada langkah untuk diurutkan." };
   }
+  const ids = parsed.data;
 
   const rows = await db.select({ id: orderSteps.id }).from(orderSteps);
   const known = new Set(rows.map((row) => row.id));

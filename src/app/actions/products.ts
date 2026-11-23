@@ -12,6 +12,7 @@ import { deleteMedia } from "@/lib/media";
 import { requireAdmin } from "@/lib/session";
 import { processUpload, UploadError } from "@/lib/upload";
 import { productSchema, productVariantListSchema } from "@/lib/validation/product";
+import { readId } from "@/lib/validation/shared";
 
 import type {
   GalleryActionState,
@@ -282,8 +283,8 @@ export async function updateProduct(
 ): Promise<ProductActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
-  if (id === "") {
+  const id = readId(formData.get("id"));
+  if (id === null) {
     return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
   }
 
@@ -505,7 +506,10 @@ export async function setPrimaryImage(
 ): Promise<GalleryActionState> {
   await requireAdmin();
 
-  const imageId = String(formData.get("imageId") ?? "");
+  const imageId = readId(formData.get("imageId"));
+  if (imageId === null) {
+    return { status: "error", message: "Gambar tidak ditemukan." };
+  }
   const row = await loadProductImage(imageId);
   if (!row) {
     return { status: "error", message: "Gambar tidak ditemukan." };
@@ -541,7 +545,10 @@ export async function deleteProductImage(
 ): Promise<GalleryActionState> {
   await requireAdmin();
 
-  const imageId = String(formData.get("imageId") ?? "");
+  const imageId = readId(formData.get("imageId"));
+  if (imageId === null) {
+    return { status: "error", message: "Gambar tidak ditemukan." };
+  }
   const row = await loadProductImage(imageId);
   if (!row) {
     return { status: "error", message: "Gambar tidak ditemukan." };
@@ -588,10 +595,10 @@ export async function reorderImages(
 ): Promise<GalleryActionState> {
   await requireAdmin();
 
-  const productId = String(formData.get("productId") ?? "");
+  const productId = readId(formData.get("productId"));
   const gallery = parseGallery(formData.get("gallery"));
 
-  if (productId === "") {
+  if (productId === null) {
     return { status: "error", message: "Produk tidak ditemukan." };
   }
 
@@ -763,7 +770,10 @@ export async function deleteProduct(
 ): Promise<TrashActionState> {
   await requireAdmin();
 
-  const productId = String(formData.get("productId") ?? "");
+  const productId = readId(formData.get("productId"));
+  if (productId === null) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
   const row = await loadProductForTrash(productId);
   if (!row || row.deletedAt) {
     return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
@@ -791,7 +801,10 @@ export async function restoreProduct(
 ): Promise<TrashActionState> {
   await requireAdmin();
 
-  const productId = String(formData.get("productId") ?? "");
+  const productId = readId(formData.get("productId"));
+  if (productId === null) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
   const row = await loadProductForTrash(productId);
   if (!row) {
     return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
@@ -831,7 +844,10 @@ export async function purgeProduct(
 ): Promise<TrashActionState> {
   await requireAdmin();
 
-  const productId = String(formData.get("productId") ?? "");
+  const productId = readId(formData.get("productId"));
+  if (productId === null) {
+    return { status: "error", message: "Produk tidak ditemukan.", code: "NOT_FOUND" };
+  }
   const typedName = String(formData.get("confirmName") ?? "").trim();
   const row = await loadProductForTrash(productId);
 

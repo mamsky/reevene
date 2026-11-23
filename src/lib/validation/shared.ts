@@ -9,6 +9,33 @@ export const slugSchema = z
 
 export const idSchema = z.uuid("ID tidak valid");
 
+/**
+ * Reads a UUID out of a `FormData` entry, returning `null` when it is missing
+ * or malformed. Every mutating action routes its row id through this instead of
+ * casting, so a hand-crafted POST cannot push an arbitrary string into a
+ * `where id = ?` clause.
+ */
+export function readId(value: FormDataEntryValue | null): string | null {
+  const parsed = idSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Parses a comma-separated id list from one `FormData` entry. Used by the
+ * reorder actions, which post the whole visible order at once. One malformed
+ * element fails the whole list, so a tampered payload is rejected before it can
+ * rewrite `sortOrder`.
+ */
+export const idListSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(idSchema).min(1, "Daftar urutan kosong"));
+
 export const sortOrderSchema = z
   .number()
   .int("Urutan harus bilangan bulat")

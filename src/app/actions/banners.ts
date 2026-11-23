@@ -10,6 +10,7 @@ import { deleteMedia } from "@/lib/media";
 import { requireAdmin } from "@/lib/session";
 import { processUpload, UploadError } from "@/lib/upload";
 import { bannerSchema } from "@/lib/validation/banner";
+import { readId, idListSchema } from "@/lib/validation/shared";
 
 import type { ContentActionState, ContentFieldKey } from "./content-state";
 
@@ -132,7 +133,10 @@ export async function updateBanner(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Banner tidak ditemukan." };
+  }
   const parsed = readBannerForm(formData);
   if (!parsed.success) {
     const fieldErrors = fieldErrorsFrom(parsed.error.issues);
@@ -226,7 +230,10 @@ export async function deleteBanner(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Banner tidak ditemukan." };
+  }
   const [before] = await db.select().from(banners).where(eq(banners.id, id)).limit(1);
   if (!before) {
     return { status: "error", message: "Banner tidak ditemukan." };
@@ -257,15 +264,11 @@ export async function reorderBanners(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const raw = String(formData.get("order") ?? "");
-  const ids = raw
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  if (ids.length === 0) {
+  const parsed = idListSchema.safeParse(formData.get("order") ?? "");
+  if (!parsed.success) {
     return { status: "error", message: "Tidak ada banner untuk diurutkan." };
   }
+  const ids = parsed.data;
 
   await db.transaction(async (tx) => {
     for (let index = 0; index < ids.length; index += 1) {

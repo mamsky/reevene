@@ -9,6 +9,7 @@ import { categories, products } from "@/lib/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { slugify } from "@/lib/slug";
 import { categorySchema } from "@/lib/validation/category";
+import { readId } from "@/lib/validation/shared";
 
 import type { CategoryActionState } from "./category-state";
 
@@ -99,7 +100,10 @@ export async function updateCategory(
 ): Promise<CategoryActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Kategori tidak ditemukan.", code: "NOT_FOUND" };
+  }
   const parsed = categoryFormSchema.safeParse({
     name: formData.get("name"),
     description: formData.get("description") ?? "",
@@ -168,7 +172,10 @@ export async function deleteCategory(
 ): Promise<CategoryActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Kategori tidak ditemukan.", code: "NOT_FOUND" };
+  }
 
   const [before] = await db
     .select()

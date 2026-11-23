@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { socialLinks } from "@/lib/db/schema";
 import { requireAdmin } from "@/lib/session";
 import { socialLinkSchema } from "@/lib/validation/socialLink";
+import { readId, idListSchema } from "@/lib/validation/shared";
 
 import type { ContentActionState, ContentFieldKey } from "./content-state";
 
@@ -94,7 +95,10 @@ export async function updateSocial(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Tautan tidak ditemukan." };
+  }
   const parsed = readSocialForm(formData);
   if (!parsed.success) {
     const fieldErrors = fieldErrorsFrom(parsed.error.issues);
@@ -152,7 +156,10 @@ export async function deleteSocial(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "");
+  const id = readId(formData.get("id"));
+  if (id === null) {
+    return { status: "error", message: "Tautan tidak ditemukan." };
+  }
   const [before] = await db.select().from(socialLinks).where(eq(socialLinks.id, id)).limit(1);
   if (!before) {
     return { status: "error", message: "Tautan tidak ditemukan." };
@@ -178,15 +185,11 @@ export async function reorderSocials(
 ): Promise<ContentActionState> {
   await requireAdmin();
 
-  const raw = String(formData.get("order") ?? "");
-  const ids = raw
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  if (ids.length === 0) {
+  const parsed = idListSchema.safeParse(formData.get("order") ?? "");
+  if (!parsed.success) {
     return { status: "error", message: "Tidak ada tautan untuk diurutkan." };
   }
+  const ids = parsed.data;
 
   await db.transaction(async (tx) => {
     for (let index = 0; index < ids.length; index += 1) {
