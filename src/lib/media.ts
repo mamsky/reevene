@@ -6,7 +6,8 @@
  */
 import "server-only";
 
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import type { Dirent } from "node:fs";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { env } from "@/env";
@@ -75,16 +76,59 @@ export async function readMedia(key: string): Promise<Buffer> {
 
 /** Deleting a key that is already gone is not an error. */
 export async function deleteMedia(key: string): Promise<void> {
-  try {
-    await rm(resolveMediaPath(key));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+  const target = resolveMediaPath(key);
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      await rm(target);
       return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return;
+      // Windows reports EBUSY/EPERM while a download of the file is still in
+      // flight; the handle is released moments later, so retry briefly rather
+      // than failing the delete.
+      if ((code === "EBUSY" || code === "EPERM") && attempt < 4) {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        continue;
+      }
+      throw error;
     }
-    throw error;
   }
 }
 
 export function mediaUrl(key: string): string {
   return `/media/${key}`;
+}
+
+/**
+ * Keys failing `MEDIA_KEY_PATTERN` are skipped, not returned: a stray file
+ * dropped into `MEDIA_ROOT` must never become a deletable library entry.
+ */
+export async function listMediaKeys(): Promise<string[]> {
+  let shards: Dirent[];
+  try {
+    shards = await readdir(MEDIA_ROOT, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+
+  const keys: string[] = [];
+
+  for (const shard of shards) {
+    if (!shard.isDirectory()) continue;
+    const entries = await readdir(path.join(MEDIA_ROOT, shard.name), {
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const key = `${shard.name}/${entry.name}`;
+      if (isValidMediaKey(key)) keys.push(key);
+    }
+  }
+
+  return keys.sort();
 }

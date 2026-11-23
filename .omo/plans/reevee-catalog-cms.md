@@ -492,7 +492,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(cms): add order step management with reordering`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 26. Build the media library and the admin dashboard
+- [x] 26. Build the media library and the admin dashboard
   - **What to do**: Create `src/app/(admin)/admin/media/page.tsx` listing every file under `MEDIA_ROOT` (walk the sharded directories, read dimensions with `sharp.metadata()` lazily and cache per request), showing a thumbnail grid with the storage key, dimensions, and size. Actions: copy key to clipboard, and delete — deletion must be blocked with `Gambar ini dipakai oleh produk X.` when any `productImages.storageKey` or `banners.imageKey` or `siteSettings.logoKey` references it. Add an orphan filter that lists files referenced by nothing. Create `src/app/(admin)/admin/page.tsx` (dashboard) showing: total active products, total sold-out products, total categories, total media files, the 5 most recently updated products, the 5 lowest-stock active products, and the 10 most recent audit entries. All counts come from SQL aggregate queries, not in-memory filtering.
   - **Must NOT do**: Do not delete a referenced file. Do not load every image at full size into the grid (use the `-sm` variant for thumbnails). Do not compute counts by fetching all rows.
   - **Closes**: GAP-7, GAP-13
