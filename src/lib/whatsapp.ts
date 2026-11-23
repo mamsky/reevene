@@ -43,3 +43,39 @@ export function buildWhatsAppLink(input: WhatsAppLinkInput): string {
 
   return `https://wa.me/${input.waNumber}?text=${encodeURIComponent(message)}`;
 }
+
+export type CartMessageItem = {
+  name: string;
+  price: string;
+  qty: number;
+  url: string;
+};
+
+export type CartMessageInput = {
+  brand: string;
+  items: CartMessageItem[];
+  subtotal: string;
+};
+
+/** The admin template describes one product, so a multi-product order needs its own layout. */
+export function buildCartMessage(input: CartMessageInput): string {
+  const lines = input.items.map((item, index) => {
+    const position = index + 1;
+
+    return `${position}. ${item.name}\n   ${item.qty} x ${item.price}\n   ${item.url}`;
+  });
+
+  return [
+    `Halo ${input.brand}, saya mau pesan:`,
+    "",
+    ...lines,
+    "",
+    `Subtotal: ${input.subtotal}`,
+  ].join("\n");
+}
+
+export type CartLinkInput = CartMessageInput & { waNumber: string };
+
+export function buildCartWhatsAppLink(input: CartLinkInput): string {
+  return `https://wa.me/${input.waNumber}?text=${encodeURIComponent(buildCartMessage(input))}`;
+}
