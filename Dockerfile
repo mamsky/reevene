@@ -32,6 +32,21 @@ COPY . .
 # not need them, and passing them would persist in the image history.
 RUN npm run build -- --experimental-build-mode compile
 
+# The migrator is bundled into a single file because the runner only ships
+# `.next/standalone/node_modules`, which holds the packages Next traced for the
+# server. `mysql2`, `drizzle-orm` and `dotenv` are webpack-inlined into the
+# server chunks, so they are not resolvable as packages at runtime and a plain
+# `node scripts/migrate.mjs` would fail with ERR_MODULE_NOT_FOUND.
+#
+# The bundle keeps the original path so the container-facing command stays
+# `node scripts/migrate.mjs`.
+RUN mkdir -p /app/scripts \
+ && npx esbuild scripts/migrate.mjs \
+      --bundle --platform=node --format=esm --target=node22 \
+      --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
+      --outfile=/tmp/migrate.mjs \
+ && mv /tmp/migrate.mjs /app/scripts/migrate.mjs
+
 # ---------------------------------------------------------------------- runner
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -48,6 +63,11 @@ RUN addgroup -g 1001 -S nodejs \
 # renders unstyled and client chunks 404.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# The migration entry point runs inside this image, so the SQL it reads and the
+# bundled migrator must be present. `.next/standalone` contains neither.
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate.mjs ./scripts/migrate.mjs
 
 # Uploaded media lives outside the image so a redeploy cannot discard it.
 RUN mkdir -p /data/media && chown -R nextjs:nodejs /data

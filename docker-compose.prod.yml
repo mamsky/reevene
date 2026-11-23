@@ -1,0 +1,97 @@
+# Production topology.
+#
+# The project name is pinned so every volume is `reevee_*` regardless of the
+# directory this is checked out into. Without it, the same stack deployed from
+# `/srv/app` and `/home/me/app` would get different volume names and silently
+# start with an empty database.
+name: reevee
+
+services:
+  mysql:
+    image: mysql:8.4
+    # caching_sha2_password is already the 8.4 default; the removed
+    # --default-authentication-plugin flag is deliberately not passed, because
+    # 8.4 refuses to start when it is present.
+    command: >-
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?set MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - internal
+    restart: unless-stopped
+    # No ports: the database is reachable only from the internal network.
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: reevee:${IMAGE_TAG:?set IMAGE_TAG so every deploy is traceable to a commit}
+    env_file:
+      # `required: false` keeps `docker compose config` usable on a machine with
+      # no secrets (CI lint, a fresh clone). It does not weaken the runtime: the
+      # app refuses to boot unless every variable passes src/env.ts, so a missing
+      # .env surfaces as a loud boot failure rather than a half-configured site.
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+    volumes:
+      # Uploaded images outlive the container. A bind mount here would let a
+      # careless `git clean` or re-clone wipe customer-facing media.
+      - media_data:/data/media
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - internal
+      - web
+    restart: unless-stopped
+    # No ports: Caddy is the only entry point.
+
+  caddy:
+    image: caddy:2-alpine
+    # Caddy reads {$DOMAIN} from its own process environment, not from Compose
+    # interpolation. Without this the site address expands to an empty string and
+    # Caddy reports "unrecognized global option: encode" and crash-loops.
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - web
+    depends_on:
+      - app
+    restart: unless-stopped
+
+networks:
+  # `internal: true` removes the default gateway, so mysql and app cannot reach
+  # the internet and nothing outside the stack can reach them.
+  internal:
+    internal: true
+  web:
+
+volumes:
+  mysql_data:
+  media_data:
+  caddy_data:
+  caddy_config:

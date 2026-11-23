@@ -1,0 +1,16 @@
+# Caddy terminates TLS and is the only published entry point. It obtains and
+# renews the certificate for {$DOMAIN} automatically once DNS points here.
+{$DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy app:3000 {
+		# The app builds absolute URLs and sets Secure cookies from these, so
+		# the original scheme and client address must survive the hop.
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+
+	header {
+		-Server
+	}
+}
