@@ -602,7 +602,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
 
 ### W5 — Hardening
 
-- [ ] 35. Harden `next.config.ts` for standalone output and sharp tracing
+- [x] 35. Harden `next.config.ts` for standalone output and sharp tracing
   - **What to do**: Rewrite `next.config.ts` with: `output: "standalone"`, `poweredByHeader: false`, `reactStrictMode: true`, `images: { unoptimized: true }`, `experimental: { serverActions: { bodySizeLimit: "6mb" } }` (6 MB because a 5 MB image plus multipart overhead exceeds the 1 MB default), `outputFileTracingIncludes: { "/**": ["./node_modules/@img/**", "./node_modules/sharp/**"] }`, and `typedRoutes: true`. Do **not** enable `cacheComponents`. Do **not** set `serverExternalPackages: ["sharp"]` — sharp must be traced into the standalone bundle, and marking it external moves it back out of the trace, undoing the fix. Add `serverExternalPackages` only for packages that genuinely cannot be bundled, which is none of the current dependencies.
   - **Must NOT do**: Do not leave `poweredByHeader` at its default. Do not omit the `outputFileTracingIncludes` block (sharp's libvips is loaded via `dlopen` and is otherwise absent from the standalone bundle, causing `ERR_DLOPEN_FAILED` at runtime). Do not set `bodySizeLimit` above 8 MB. Do not add `output: "export"` (the app is server-rendered). Do not mark `sharp` external.
   - **Closes**: GAP-10, GAP-11
