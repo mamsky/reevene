@@ -505,7 +505,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
 
 ### W4 — Public site
 
-- [ ] 27. Build the public layout: header, navigation, footer, and 404
+- [x] 27. Build the public layout: header, navigation, footer, and 404
   - **What to do**: Create `src/app/(public)/layout.tsx` as a Server Component reading `siteSettings` and `socialLinks` once per request. Header: brand name (or logo when `logoKey` is set), desktop nav, mobile hamburger drawer, and a persistent `Pesan via WA` button on the right using the site-level WhatsApp link. Nav items in Indonesian: Beranda `/`, Produk `/produk`, Tentang `/tentang`, Cara Pesan `/cara-pesan`, Kontak `/kontak`. Footer: brand, tagline, address, email, phone, social icons rendered as `<a rel="noopener noreferrer">` with `aria-label`, and `© <year> <brandName>`. Include a `Langsung ke konten` skip link as the first focusable element. Create `src/app/not-found.tsx` with a friendly Indonesian 404 and a link home. Every component must tolerate a null `siteSettings` row (render a safe fallback brand name, never crash).
   - **Must NOT do**: Do not fetch settings inside each child component (fetch once in the layout and pass down). Do not hardcode any brand string, phone number, or address. Do not use client-side data fetching for the nav.
   - **Closes**: GAP-1, GAP-4, GAP-9
