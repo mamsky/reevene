@@ -589,7 +589,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(public): add contact page with map, socials, and deep-link form`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 34. Add SEO plumbing and run the graceful-empty audit
+- [x] 34. Add SEO plumbing and run the graceful-empty audit
   - **What to do**: Create `src/app/sitemap.ts` emitting `/`, `/produk`, `/tentang`, `/cara-pesan`, `/kontak`, every active product URL, and every category filter URL, with `lastModified` from `updatedAt`. Create `src/app/robots.ts` allowing `/` and disallowing `/admin`, `/api`, and `/media` (media is fine to allow, but keep `/admin` and `/api` disallowed; include the sitemap URL). Add `metadataBase: new URL(env.APP_URL)` and default `openGraph`/`twitter` metadata in the root layout. Add `src/app/opengraph-image.tsx` using `ImageResponse` at 1200×630 with the brand name and tagline on a solid background (no external font fetch). Then perform the **graceful-empty audit**: write a Playwright spec `e2e/graceful-empty.spec.ts` that, against a database with every optional row deleted (`siteSettings`, `banners`, `pages`, `orderSteps`, `socialLinks`, `categories`, `products`), asserts every public route returns 200, contains no `undefined`, no `NaN`, no `Invalid Date`, no unhandled React error overlay, and still renders the header and footer.
   - **Must NOT do**: Do not include `/admin` URLs in the sitemap. Do not fetch a remote font in `opengraph-image`. Do not let the audit pass by skipping a route.
   - **Closes**: GAP-9, GAP-1
