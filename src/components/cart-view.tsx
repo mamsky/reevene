@@ -16,7 +16,15 @@ const STEP_CLASS =
   "flex h-8 w-8 items-center justify-center rounded-md border border-neutral-300 text-base font-semibold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function CartView({ waNumber, brandName, baseUrl }: CartViewProps) {
-  const { items, count, subtotal, updateQty, remove, clear } = useCart();
+  const { items, count, subtotal, hydrated, updateQty, remove, clear } = useCart();
+
+  if (!hydrated) {
+    return (
+      <div data-testid="cart-loading" className="py-16 text-center text-sm text-neutral-500">
+        Memuat keranjang…
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -73,7 +81,11 @@ export function CartView({ waNumber, brandName, baseUrl }: CartViewProps) {
               >
                 −
               </button>
-              <span data-testid="cart-qty" className="w-8 text-center text-sm font-semibold tabular-nums">
+              <span
+                data-testid="cart-qty"
+                aria-live="polite"
+                className="w-8 text-center text-sm font-semibold tabular-nums"
+              >
                 {item.qty}
               </span>
               <button

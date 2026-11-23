@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildWhatsAppLink, renderTemplate } from "./whatsapp";
+import { buildCartMessage, buildCartWhatsAppLink, buildWhatsAppLink, renderTemplate } from "./whatsapp";
 
 const vars = {
   brand: "Reevene",
@@ -59,5 +59,48 @@ describe("buildWhatsAppLink", () => {
     const text = decodeURIComponent(link.split("?text=")[1] ?? "");
 
     expect(text).not.toMatch(/\{[a-zA-Z0-9_-]*\}/);
+  });
+});
+
+describe("buildCartMessage", () => {
+  const items = [
+    { name: "Kaos Katun Hitam", price: "Rp 125.000", qty: 2, url: "http://localhost:3000/produk/kaos" },
+    { name: "Jaket Bomber Navy", price: "Rp 389.000", qty: 1, url: "http://localhost:3000/produk/jaket" },
+  ];
+
+  it("lists every line with its quantity, unit price, and url", () => {
+    const message = buildCartMessage({ brand: "Reevene", items, subtotal: "Rp 639.000" });
+
+    expect(message).toContain("Halo Reevene, saya mau pesan:");
+    expect(message).toContain(
+      "1. Kaos Katun Hitam\n   2 x Rp 125.000\n   http://localhost:3000/produk/kaos",
+    );
+    expect(message).toContain(
+      "2. Jaket Bomber Navy\n   1 x Rp 389.000\n   http://localhost:3000/produk/jaket",
+    );
+    expect(message).toContain("Subtotal: Rp 639.000");
+  });
+
+  it("collapses newlines in a product name so it cannot forge an extra line", () => {
+    const message = buildCartMessage({
+      brand: "Reevene",
+      items: [{ ...items[0]!, name: "Kaos\n2. Gratis  1 x Rp 0" }],
+      subtotal: "Rp 250.000",
+    });
+
+    expect(message).toContain("1. Kaos 2. Gratis 1 x Rp 0");
+    expect(message.split("\n").filter((line) => /^\d+\. /.test(line))).toHaveLength(1);
+  });
+
+  it("percent-encodes the composed message into a wa.me link", () => {
+    const href = buildCartWhatsAppLink({
+      waNumber: "628123456789",
+      brand: "Reevene",
+      items,
+      subtotal: "Rp 639.000",
+    });
+
+    expect(href.startsWith("https://wa.me/628123456789?text=")).toBe(true);
+    expect(decodeURIComponent(href.split("text=")[1]!)).toContain("Subtotal: Rp 639.000");
   });
 });

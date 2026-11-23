@@ -8,13 +8,18 @@ export type CartItem = {
   qty: number;
 };
 
+/** Upper bounds keep a crafted payload from overflowing into Infinity/NaN. */
+const MAX_PRICE = 1_000_000_000;
+const MAX_STOCK = 1_000_000;
+const MAX_LINES = 100;
+
 /** Stock is the hard ceiling: a cart line can never exceed what the admin has. */
 export function clampQty(qty: number, stock: number): number {
   if (!Number.isFinite(qty)) {
     return 0;
   }
 
-  if (stock <= 0) {
+  if (!Number.isSafeInteger(stock) || stock <= 0) {
     return 0;
   }
 
@@ -28,6 +33,10 @@ export function clampQty(qty: number, stock: number): number {
 }
 
 export function addItem(items: CartItem[], item: Omit<CartItem, "qty">, qty = 1): CartItem[] {
+  if (!Number.isFinite(qty) || qty < 1) {
+    return items;
+  }
+
   const existing = items.find((entry) => entry.slug === item.slug);
   const nextQty = clampQty((existing?.qty ?? 0) + qty, item.stock);
 
@@ -98,6 +107,7 @@ export function parseCart(raw: string | null): CartItem[] {
   }
 
   const items: CartItem[] = [];
+  const seen = new Set<string>();
 
   for (const entry of parsed) {
     if (typeof entry !== "object" || entry === null) {
@@ -105,21 +115,21 @@ export function parseCart(raw: string | null): CartItem[] {
     }
 
     const row = entry as Record<string, unknown>;
-    const slug = typeof row.slug === "string" ? row.slug : "";
-    const name = typeof row.name === "string" ? row.name : "";
+    const slug = typeof row.slug === "string" ? row.slug.trim() : "";
+    const name = typeof row.name === "string" ? row.name.trim() : "";
     const price = typeof row.price === "number" ? row.price : Number.NaN;
     const stock = typeof row.stock === "number" ? row.stock : Number.NaN;
     const qty = typeof row.qty === "number" ? row.qty : Number.NaN;
 
-    if (!slug || !name) {
+    if (!slug || !name || /\s/.test(slug)) {
       continue;
     }
 
-    if (!Number.isInteger(price) || price < 0) {
+    if (!Number.isSafeInteger(price) || price < 0 || price > MAX_PRICE) {
       continue;
     }
 
-    if (!Number.isInteger(stock) || stock < 0) {
+    if (!Number.isSafeInteger(stock) || stock < 0 || stock > MAX_STOCK) {
       continue;
     }
 
@@ -129,10 +139,11 @@ export function parseCart(raw: string | null): CartItem[] {
       continue;
     }
 
-    if (items.some((existing) => existing.slug === slug)) {
+    if (items.length >= MAX_LINES || seen.has(slug)) {
       continue;
     }
 
+    seen.add(slug);
     items.push({ slug, name, price, stock, qty: safeQty });
   }
 

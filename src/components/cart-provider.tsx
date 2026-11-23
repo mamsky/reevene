@@ -25,6 +25,7 @@ export type CartContextValue = {
   items: CartItem[];
   count: number;
   subtotal: number;
+  hydrated: boolean;
   add: (item: Omit<CartItem, "qty">, qty?: number) => void;
   updateQty: (slug: string, qty: number) => void;
   remove: (slug: string) => void;
@@ -42,11 +43,22 @@ const EMPTY: CartItem[] = [];
 let cachedRaw: string | null = null;
 let cachedItems: CartItem[] = EMPTY;
 
+// Storage can be unavailable (disabled cookies, sandboxed WebView, quota). The
+// cart degrades to in-memory rather than throwing during render, which would
+// take down every public page because the provider sits in the layout.
+function readRaw(): string | null {
+  try {
+    return window.localStorage.getItem(CART_STORAGE_KEY);
+  } catch {
+    return cachedRaw;
+  }
+}
+
 function readSnapshot(): CartItem[] {
   if (typeof window === "undefined") {
     return EMPTY;
   }
-  const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+  const raw = readRaw();
   if (raw === cachedRaw) {
     return cachedItems;
   }
@@ -69,14 +81,25 @@ function subscribe(onChange: () => void): () => void {
 }
 
 function writeCart(items: CartItem[]): void {
-  window.localStorage.setItem(CART_STORAGE_KEY, serializeCart(items));
-  cachedRaw = window.localStorage.getItem(CART_STORAGE_KEY);
+  const serialized = serializeCart(items);
+  // Derive the cache key from the string we just wrote. Re-reading it would
+  // race a concurrent write from another tab and pin the snapshot to a value
+  // that no longer matches storage.
+  cachedRaw = serialized;
   cachedItems = items;
+  try {
+    window.localStorage.setItem(CART_STORAGE_KEY, serialized);
+  } catch {
+    // Keep the in-memory cart usable for this session.
+  }
   window.dispatchEvent(new Event(CART_EVENT));
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const items = useSyncExternalStore(subscribe, readSnapshot, readServerSnapshot);
+  // False on the server and during hydration, true afterwards — lets the cart
+  // page show a skeleton instead of flashing its empty state.
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
 
   const mutate = useCallback((next: (current: CartItem[]) => CartItem[]) => {
     writeCart(next(readSnapshot()));
@@ -112,12 +135,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       count: cartCount(items),
       subtotal: cartSubtotal(items),
+      hydrated,
       add,
       updateQty,
       remove,
       clear,
     }),
-    [items, add, updateQty, remove, clear],
+    [items, hydrated, add, updateQty, remove, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

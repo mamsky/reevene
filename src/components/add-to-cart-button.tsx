@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart-provider";
 import type { CartItem } from "@/lib/cart";
@@ -14,9 +14,21 @@ const BASE_CLASS =
   "inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition";
 
 export function AddToCartButton({ product, className = "" }: AddToCartButtonProps) {
-  const { add } = useCart();
+  const { add, items } = useCart();
   const [added, setAdded] = useState(false);
+  const timerRef = useRef<number | null>(null);
   const soldOut = product.stock === 0;
+  const inCart = items.find((item) => item.slug === product.slug)?.qty ?? 0;
+  const atCeiling = inCart >= product.stock;
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    },
+    [],
+  );
 
   if (soldOut) {
     return (
@@ -37,11 +49,14 @@ export function AddToCartButton({ product, className = "" }: AddToCartButtonProp
       onClick={() => {
         add(product);
         setAdded(true);
-        window.setTimeout(() => setAdded(false), 1500);
+        if (timerRef.current !== null) {
+          window.clearTimeout(timerRef.current);
+        }
+        timerRef.current = window.setTimeout(() => setAdded(false), 1500);
       }}
       className={`${BASE_CLASS} border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 ${className}`}
     >
-      {added ? "Ditambahkan" : "Tambah ke keranjang"}
+      {added ? (atCeiling ? "Jumlah maksimum" : "Ditambahkan") : "Tambah ke keranjang"}
     </button>
   );
 }

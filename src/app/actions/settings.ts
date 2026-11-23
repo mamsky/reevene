@@ -48,6 +48,7 @@ function revalidatePublicSurfaces(): void {
   revalidatePath("/tentang");
   revalidatePath("/cara-pesan");
   revalidatePath("/produk");
+  revalidatePath("/keranjang");
   revalidatePath("/admin/pengaturan");
 }
 

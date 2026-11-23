@@ -4,6 +4,10 @@ import { CartView } from "@/components/cart-view";
 import { env } from "@/env";
 import { getSiteSettings } from "@/lib/settings";
 
+// Prerendered otherwise, which would freeze the WhatsApp number and brand name
+// from build time until the next deploy.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Keranjang",
   description: "Tinjau produk pilihan Anda lalu kirim pesanan melalui WhatsApp.",

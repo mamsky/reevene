@@ -57,12 +57,17 @@ export type CartMessageInput = {
   subtotal: string;
 };
 
+/** Product names may contain newlines, which would forge extra order lines. */
+function singleLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
 /** The admin template describes one product, so a multi-product order needs its own layout. */
 export function buildCartMessage(input: CartMessageInput): string {
   const lines = input.items.map((item, index) => {
     const position = index + 1;
 
-    return `${position}. ${item.name}\n   ${item.qty} x ${item.price}\n   ${item.url}`;
+    return `${position}. ${singleLine(item.name)}\n   ${item.qty} x ${item.price}\n   ${item.url}`;
   });
 
   return [

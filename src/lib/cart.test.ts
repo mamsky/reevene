@@ -178,3 +178,60 @@ describe("serializeCart and parseCart", () => {
     expect(items[0]?.qty).toBe(1);
   });
 });
+
+describe("cart hardening", () => {
+  it("ignores an add with a non-positive or non-finite quantity", () => {
+    const seeded = [{ slug: "kaos", name: "Kaos", price: 1000, stock: 5, qty: 2 }];
+
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, 0)).toBe(seeded);
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, -3)).toBe(seeded);
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, Number.NaN)).toBe(
+      seeded,
+    );
+  });
+
+  it("rejects an unsafe-integer price so the subtotal cannot overflow", () => {
+    const raw = JSON.stringify([{ slug: "a", name: "A", price: 1e308, stock: 2, qty: 2 }]);
+
+    expect(parseCart(raw)).toEqual([]);
+  });
+
+  it("rejects a price or stock above the configured ceiling", () => {
+    expect(
+      parseCart(JSON.stringify([{ slug: "a", name: "A", price: 1_000_000_001, stock: 2, qty: 1 }])),
+    ).toEqual([]);
+    expect(
+      parseCart(JSON.stringify([{ slug: "a", name: "A", price: 1000, stock: 1_000_001, qty: 1 }])),
+    ).toEqual([]);
+  });
+
+  it("drops a slug containing whitespace and trims the stored fields", () => {
+    expect(parseCart(JSON.stringify([{ slug: "a b", name: "A", price: 1000, stock: 2, qty: 1 }]))).toEqual(
+      [],
+    );
+
+    const trimmed = parseCart(
+      JSON.stringify([{ slug: "  kaos  ", name: "  Kaos  ", price: 1000, stock: 2, qty: 1 }]),
+    );
+
+    expect(trimmed).toEqual([{ slug: "kaos", name: "Kaos", price: 1000, stock: 2, qty: 1 }]);
+  });
+
+  it("treats a non-safe-integer stock as unusable rather than producing a NaN quantity", () => {
+    expect(clampQty(3, Number.NaN)).toBe(0);
+    expect(clampQty(3, 2.5)).toBe(0);
+    expect(clampQty(3, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+
+  it("caps the number of accepted lines", () => {
+    const many = Array.from({ length: 150 }, (_, index) => ({
+      slug: `p${index}`,
+      name: `P${index}`,
+      price: 1000,
+      stock: 2,
+      qty: 1,
+    }));
+
+    expect(parseCart(JSON.stringify(many))).toHaveLength(100);
+  });
+});
