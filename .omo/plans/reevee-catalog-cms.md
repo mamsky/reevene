@@ -653,7 +653,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `test(security): cover upload hardening, media traversal, and auth throttling`
   - **Recommended task executor category**: deep-high
 
-- [ ] 39. Run the dependency and secret audit and write the security documentation
+- [x] 39. Run the dependency and secret audit and write the security documentation
   - **What to do**: Run `npm audit --omit=dev` and resolve every high/critical finding (upgrade or, if unavoidable, document a compensating control). Run `npx tsc --noEmit` and `npm run lint` clean. Secret scan: build the app, then grep `.next/static/**/*.js` for every value in `.env` and assert zero hits; also grep the repo for `BETTER_AUTH_SECRET=`, `password`, and long base64 strings outside `.env.example`. Verify `.gitignore` covers `.env*` and `media/`. Confirm no `NEXT_PUBLIC_*` variable carries a secret. Write `docs/SECURITY.md` with: the threat model table (asset → threat → control → where implemented → how verified), the header policy, the upload policy, the auth policy (rate limits, session lifetime, 2FA), the authorization model, the secret-management rules, the dependency-update cadence, and a pre-launch checklist of every item in this plan's security scope.
   - **Must NOT do**: Do not suppress an audit finding with `--force` without recording why. Do not commit a real secret to make a test pass. Do not document a control that is not implemented — every row must point at a file and a passing test.
   - **Closes**: GAP-10
