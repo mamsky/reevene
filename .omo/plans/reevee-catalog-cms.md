@@ -94,7 +94,14 @@ Three people are touched by this output.
 
 ### Scope OUT (Must NOT have)
 
-- Cart, checkout, online payment, shipping cost, order totals.
+- Checkout, online payment, shipping cost, order totals.
+- **Amended 2026-11-23 (scope amendment, user request):** a *client-side* cart is now
+  IN scope. It stores selections in `localStorage`, clamps quantity to `product.stock`,
+  and composes a multi-line WhatsApp message. It deliberately does NOT create an order
+  row, decrement stock, calculate shipping, or take payment — those remain out of scope.
+  Source: user request "produk bisa di masukkan ke dalam keranjang atau bisa pesan
+  langsung dari WA, buat juga agar terlihat masih tersedia atau sudah sold, tampilkan
+  juga qtynya". Implemented as tasks T49–T51.
 - Automatic stock decrement on WhatsApp click (no server-side transaction exists; stock is managed manually by the admin).
 - Public registration, multi-tenant, multi-store.
 - Tiered user management UI (single `admin` role; additional admins are created by the seed script).
@@ -766,10 +773,43 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `docs(ops): add runbook, admin guide, and production smoke test`
   - **Recommended task executor category**: writing
 
+- [x] 49. Add cart state library and WhatsApp cart message
+  - **What to do**: Create `src/lib/cart.ts` (pure, no React): `CART_STORAGE_KEY`, `CartItem { slug, name, price, stock, qty }`, `clampQty(qty, stock)` returning 0 when the qty is non-finite/`stock <= 0`/below 1 and otherwise `Math.min(floor(qty), stock)`, `addItem(items, item, qty)` merging by slug and clamping the merged quantity to `item.stock`, `setQty(items, slug, qty)` removing the line when the clamp yields 0, `removeItem`, `cartCount`, `cartSubtotal`, `serializeCart`, and `parseCart(raw)` which returns `[]` for corrupt input and re-validates every field. Extend `src/lib/whatsapp.ts` with `buildCartMessage({ brand, items, subtotal })` and `buildCartWhatsAppLink({ waNumber, ... })` because the admin's single-product template cannot express a multi-line order.
+  - **Must NOT do**: Do not decrement stock or persist an order server-side. Do not trust the localStorage payload — always re-clamp on read. Do not break the existing `renderTemplate`/`buildWhatsAppLink` contract.
+  - **Closes**: none (scope amendment, see `## Scope OUT`)
+  - **Parallelization**: Blocks T50 and T51.
+  - **References (executor has NO interview context)**: react.dev/reference/react/useSyncExternalStore; developer.mozilla.org/docs/Web/API/Window/localStorage.
+  - **Acceptance criteria (agent-executable)**: `npx vitest run src/lib/cart.test.ts` exits 0 with every clamp, merge, removal, and corrupt-payload case covered. A decoded cart WhatsApp link contains one numbered block per line with quantity and a subtotal.
+  - **QA scenarios**: Happy: `.omo/evidence/cart/report.md` unit-test section. Failure: a tampered payload with `qty: 999` is re-clamped to the product's stock instead of being trusted.
+  - **Commit**: `feat(cart): add cart state library and whatsapp cart message`
+  - **Recommended task executor category**: deep-low
+
+- [x] 50. Add cart provider, header badge, and add-to-cart controls
+  - **What to do**: Create `src/components/cart-provider.tsx` (Client Component) backed by `useSyncExternalStore` over localStorage, exposing `items`, `count`, `subtotal`, `add`, `updateQty`, `remove`, `clear`. Mount it in `src/app/(public)/layout.tsx` so every public route shares one cart. Add `src/components/cart-link.tsx` (header badge, `data-testid="cart-count"`) and render it in `src/components/public/public-header.tsx` without turning the header into a Client Component. Add `src/components/add-to-cart-button.tsx` and use it on the product card and the product detail page next to the existing WhatsApp button.
+  - **Must NOT do**: Do not read `env` or import `@/lib/media` from a Client Component. Do not call `setState` synchronously inside an effect (React 19 lint error) — use `useSyncExternalStore`. Do not render an add button for a sold-out product.
+  - **Closes**: none (scope amendment)
+  - **Parallelization**: After T49. Blocks T51.
+  - **References (executor has NO interview context)**: react.dev/reference/react/useSyncExternalStore.
+  - **Acceptance criteria (agent-executable)**: Adding the same product twice merges into one line. The badge count survives a reload. A sold-out product renders `add-to-cart-disabled` and no `add-to-cart` button. The header still renders as server markup.
+  - **QA scenarios**: Happy: `.omo/evidence/cart/produk-desktop.png`. Failure: `/produk/topi-baseball-polos` shows zero add buttons and an inert span — `.omo/evidence/cart/report.md`.
+  - **Commit**: `feat(cart): add cart provider, header badge, and add-to-cart controls`
+  - **Recommended task executor category**: deep-low
+
+- [x] 51. Add the cart page with quantity editing and WhatsApp handoff
+  - **What to do**: Create `src/app/(public)/keranjang/page.tsx` as a thin Server Component that loads `getSiteSettings()` and `env.APP_URL`, then renders `src/components/cart-view.tsx` (Client Component). The view lists each line with a quantity stepper (clamped to stock, disabled at both bounds), a per-line total, a remove action, a subtotal, a clear action, an empty state linking back to `/produk`, and a `Pesan via WhatsApp` button built with `buildCartWhatsAppLink`. Set `robots: { index: false }`.
+  - **Must NOT do**: Do not build the WhatsApp link on the server (the cart only exists in the browser). Do not allow a quantity above stock or below 1. Do not render an empty list.
+  - **Closes**: none (scope amendment)
+  - **Parallelization**: After T50.
+  - **References (executor has NO interview context)**: nextjs.org/docs/app/api-reference/file-conventions/page.
+  - **Acceptance criteria (agent-executable)**: `/keranjang` returns 200. Steppers clamp at 1 and at the product's stock. Removing every line shows the empty state. The WhatsApp href decodes to a numbered list with quantities and a subtotal.
+  - **QA scenarios**: Happy: `.omo/evidence/cart/keranjang-desktop.png` and `keranjang-mobile.png`. Failure: clearing the cart shows the empty state and stores `[]` — `.omo/evidence/cart/report.md`.
+  - **Commit**: `feat(cart): add cart page with quantity editing and whatsapp handoff`
+  - **Recommended task executor category**: visual-engineering
+
 ## Final verification wave
 
 - [ ] F1. Plan compliance audit
-  - Verify every task T1–T48 is marked `[x]` with its evidence directory present under `.omo/evidence/` and non-empty. Verify every `Closes: GAP-n` reference resolves to a gap row in `## Scope`, and that all 16 gap rows have at least one closing task. Verify no task in `## Todos` violates `## Scope OUT` (grep the diff for `cart`, `checkout`, `payment`, `dangerouslySetInnerHTML` outside the sanitizer, `next/image`, `redis`, `s3`). Verify every task carries all eight required nested lines and a valid executor category. Produce `.omo/evidence/F1-compliance/report.md` with a per-task table: task, evidence present, acceptance re-run result, gaps closed, category valid.
+  - Verify every task T1–T48 is marked `[x]` with its evidence directory present under `.omo/evidence/` and non-empty. Verify every `Closes: GAP-n` reference resolves to a gap row in `## Scope`, and that all 16 gap rows have at least one closing task. Verify no task in `## Todos` violates `## Scope OUT` (grep the diff for `checkout`, `payment`, `shipping`, `dangerouslySetInnerHTML` outside the sanitizer, `next/image`, `redis`, `s3` (`cart` is permitted per the 2026-11-23 scope amendment)). Verify every task carries all eight required nested lines and a valid executor category. Produce `.omo/evidence/F1-compliance/report.md` with a per-task table: task, evidence present, acceptance re-run result, gaps closed, category valid.
   - **Recommended task executor category**: unspecified-high
 
 - [ ] F2. Code quality review
