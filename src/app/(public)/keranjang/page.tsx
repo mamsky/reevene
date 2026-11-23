@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { CartView } from "@/components/cart-view";
-import { env } from "@/env";
 import { getSiteSettings } from "@/lib/settings";
 
 // Prerendered otherwise, which would freeze the WhatsApp number and brand name
@@ -24,7 +23,7 @@ export default async function CartPage() {
         Periksa jumlah lalu kirim pesanan Anda melalui WhatsApp.
       </p>
       <div className="mt-8">
-        <CartView waNumber={settings.waNumber} brandName={settings.brandName} baseUrl={env.APP_URL} />
+        <CartView waNumber={settings.waNumber} brandName={settings.brandName} />
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ export const SITE_SETTINGS_FALLBACK: SiteSettings = {
   tagline: "",
   logoKey: null,
   waNumber: PLACEHOLDER_WA_NUMBER,
-  waMessageTemplate: "Halo {brand}, saya mau pesan:\n\n*{product}*\nHarga: {price}\nLink: {url}",
+  waMessageTemplate: "Halo {brand}, saya mau pesan:\n\n*{product}*\nUkuran: {size}\nJumlah: {qty}\nHarga: {price}",
   addressLine: "",
   mapsEmbedUrl: null,
   email: null,

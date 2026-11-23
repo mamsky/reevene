@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addItem,
+  cartKey,
   cartCount,
   cartSubtotal,
   clampQty,
@@ -12,8 +13,8 @@ import {
   type CartItem,
 } from "@/lib/cart";
 
-const kaos = { slug: "kaos", name: "Kaos Katun Hitam", price: 125000, stock: 24 };
-const jaket = { slug: "jaket", name: "Jaket Bomber Navy", price: 389000, stock: 7 };
+const kaos = { slug: "kaos", name: "Kaos Katun Hitam", size: "M", price: 125000, stock: 24 };
+const jaket = { slug: "jaket", name: "Jaket Bomber Navy", size: "L", price: 389000, stock: 7 };
 
 const line = (overrides: Partial<CartItem> = {}): CartItem => ({
   ...kaos,
@@ -75,28 +76,28 @@ describe("addItem", () => {
 
 describe("setQty", () => {
   it("updates an existing line", () => {
-    expect(setQty([line()], "kaos", 4)[0]?.qty).toBe(4);
+    expect(setQty([line()], cartKey(kaos), 4)[0]?.qty).toBe(4);
   });
 
   it("clamps above the stock ceiling", () => {
-    expect(setQty([line()], "kaos", 999)[0]?.qty).toBe(24);
+    expect(setQty([line()], cartKey(kaos), 999)[0]?.qty).toBe(24);
   });
 
   it("removes the line when the quantity drops to zero", () => {
-    expect(setQty([line()], "kaos", 0)).toHaveLength(0);
+    expect(setQty([line()], cartKey(kaos), 0)).toHaveLength(0);
   });
 
   it("ignores an unknown slug", () => {
     const items = [line()];
 
-    expect(setQty(items, "tidak-ada", 3)).toBe(items);
+    expect(setQty(items, cartKey({ slug: "tidak-ada", size: "M" }), 3)).toBe(items);
   });
 });
 
 describe("removeItem", () => {
   it("drops only the requested slug", () => {
     const items = addItem(addItem([], kaos), jaket);
-    const next = removeItem(items, "kaos");
+    const next = removeItem(items, cartKey(kaos));
 
     expect(next.map((entry) => entry.slug)).toEqual(["jaket"]);
   });
@@ -181,11 +182,11 @@ describe("serializeCart and parseCart", () => {
 
 describe("cart hardening", () => {
   it("ignores an add with a non-positive or non-finite quantity", () => {
-    const seeded = [{ slug: "kaos", name: "Kaos", price: 1000, stock: 5, qty: 2 }];
+    const seeded = [{ slug: "kaos", name: "Kaos", size: "M", price: 1000, stock: 5, qty: 2 }];
 
-    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, 0)).toBe(seeded);
-    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, -3)).toBe(seeded);
-    expect(addItem(seeded, { slug: "kaos", name: "Kaos", price: 1000, stock: 5 }, Number.NaN)).toBe(
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", size: "M", price: 1000, stock: 5 }, 0)).toBe(seeded);
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", size: "M", price: 1000, stock: 5 }, -3)).toBe(seeded);
+    expect(addItem(seeded, { slug: "kaos", name: "Kaos", size: "M", price: 1000, stock: 5 }, Number.NaN)).toBe(
       seeded,
     );
   });
@@ -206,15 +207,21 @@ describe("cart hardening", () => {
   });
 
   it("drops a slug containing whitespace and trims the stored fields", () => {
-    expect(parseCart(JSON.stringify([{ slug: "a b", name: "A", price: 1000, stock: 2, qty: 1 }]))).toEqual(
-      [],
-    );
+    expect(
+      parseCart(
+        JSON.stringify([{ slug: "a b", name: "A", size: "M", price: 1000, stock: 2, qty: 1 }]),
+      ),
+    ).toEqual([]);
 
     const trimmed = parseCart(
-      JSON.stringify([{ slug: "  kaos  ", name: "  Kaos  ", price: 1000, stock: 2, qty: 1 }]),
+      JSON.stringify([
+        { slug: "  kaos  ", name: "  Kaos  ", size: "  M  ", price: 1000, stock: 2, qty: 1 },
+      ]),
     );
 
-    expect(trimmed).toEqual([{ slug: "kaos", name: "Kaos", price: 1000, stock: 2, qty: 1 }]);
+    expect(trimmed).toEqual([
+      { slug: "kaos", name: "Kaos", size: "M", price: 1000, stock: 2, qty: 1 },
+    ]);
   });
 
   it("treats a non-safe-integer stock as unusable rather than producing a NaN quantity", () => {

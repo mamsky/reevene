@@ -62,6 +62,7 @@ async function loadProductForModal(productId: string) {
       isFeatured: found.product.isFeatured,
       isActive: found.product.isActive,
       sortOrder: found.product.sortOrder,
+      sizes: found.product.sizes,
     },
     images: found.images.map((image) => ({
       id: image.id,

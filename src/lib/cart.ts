@@ -1,8 +1,9 @@
-export const CART_STORAGE_KEY = "reevene.cart.v1";
+export const CART_STORAGE_KEY = "reevene.cart.v2";
 
 export type CartItem = {
   slug: string;
   name: string;
+  size: string;
   price: number;
   stock: number;
   qty: number;
@@ -12,6 +13,12 @@ export type CartItem = {
 const MAX_PRICE = 1_000_000_000;
 const MAX_STOCK = 1_000_000;
 const MAX_LINES = 100;
+const SIZE_MAX = 40;
+
+/** A line is identified by product *and* size, so M and L stay separate rows. */
+export function cartKey(item: Pick<CartItem, "slug" | "size">): string {
+  return `${item.slug}\u0000${item.size}`;
+}
 
 /** Stock is the hard ceiling: a cart line can never exceed what the admin has. */
 export function clampQty(qty: number, stock: number): number {
@@ -37,11 +44,12 @@ export function addItem(items: CartItem[], item: Omit<CartItem, "qty">, qty = 1)
     return items;
   }
 
-  const existing = items.find((entry) => entry.slug === item.slug);
+  const key = cartKey(item);
+  const existing = items.find((entry) => cartKey(entry) === key);
   const nextQty = clampQty((existing?.qty ?? 0) + qty, item.stock);
 
   if (nextQty === 0) {
-    return items.filter((entry) => entry.slug !== item.slug);
+    return items.filter((entry) => cartKey(entry) !== key);
   }
 
   const merged: CartItem = { ...item, qty: nextQty };
@@ -50,11 +58,11 @@ export function addItem(items: CartItem[], item: Omit<CartItem, "qty">, qty = 1)
     return [...items, merged];
   }
 
-  return items.map((entry) => (entry.slug === item.slug ? merged : entry));
+  return items.map((entry) => (cartKey(entry) === key ? merged : entry));
 }
 
-export function setQty(items: CartItem[], slug: string, qty: number): CartItem[] {
-  const existing = items.find((entry) => entry.slug === slug);
+export function setQty(items: CartItem[], key: string, qty: number): CartItem[] {
+  const existing = items.find((entry) => cartKey(entry) === key);
 
   if (!existing) {
     return items;
@@ -63,14 +71,14 @@ export function setQty(items: CartItem[], slug: string, qty: number): CartItem[]
   const nextQty = clampQty(qty, existing.stock);
 
   if (nextQty === 0) {
-    return items.filter((entry) => entry.slug !== slug);
+    return items.filter((entry) => cartKey(entry) !== key);
   }
 
-  return items.map((entry) => (entry.slug === slug ? { ...entry, qty: nextQty } : entry));
+  return items.map((entry) => (cartKey(entry) === key ? { ...entry, qty: nextQty } : entry));
 }
 
-export function removeItem(items: CartItem[], slug: string): CartItem[] {
-  return items.filter((entry) => entry.slug !== slug);
+export function removeItem(items: CartItem[], key: string): CartItem[] {
+  return items.filter((entry) => cartKey(entry) !== key);
 }
 
 export function cartCount(items: CartItem[]): number {
@@ -117,6 +125,7 @@ export function parseCart(raw: string | null): CartItem[] {
     const row = entry as Record<string, unknown>;
     const slug = typeof row.slug === "string" ? row.slug.trim() : "";
     const name = typeof row.name === "string" ? row.name.trim() : "";
+    const size = typeof row.size === "string" ? row.size.trim().slice(0, SIZE_MAX) : "";
     const price = typeof row.price === "number" ? row.price : Number.NaN;
     const stock = typeof row.stock === "number" ? row.stock : Number.NaN;
     const qty = typeof row.qty === "number" ? row.qty : Number.NaN;
@@ -139,12 +148,14 @@ export function parseCart(raw: string | null): CartItem[] {
       continue;
     }
 
-    if (items.length >= MAX_LINES || seen.has(slug)) {
+    const key = cartKey({ slug, size });
+
+    if (items.length >= MAX_LINES || seen.has(key)) {
       continue;
     }
 
-    seen.add(slug);
-    items.push({ slug, name, price, stock, qty: safeQty });
+    seen.add(key);
+    items.push({ slug, name, size, price, stock, qty: safeQty });
   }
 
   return items;

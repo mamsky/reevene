@@ -4,12 +4,11 @@ import { cache } from "react";
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { env } from "@/env";
-import { AddToCartButton } from "@/components/add-to-cart-button";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
-import { WaOrderButton } from "@/components/wa-order-button";
+import { ProductPurchase } from "@/components/product-purchase";
 import { db } from "@/lib/db";
-import { categories, productImages, products } from "@/lib/db/schema";
+import { categories, productImages, products, productVariants } from "@/lib/db/schema";
 import { formatRupiah } from "@/lib/format";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
 import { renderMarkdown } from "@/lib/markdown";
@@ -90,7 +89,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const [settings, images, categoryRow] = await Promise.all([
+  const [settings, images, categoryRow, sizes] = await Promise.all([
     getSiteSettings(),
     db
       .select()
@@ -104,9 +103,17 @@ export default async function ProductDetailPage({ params }: PageProps) {
           .where(eq(categories.id, product.categoryId))
           .limit(1)
       : Promise.resolve([]),
+    db
+      .select({ size: productVariants.size, stock: productVariants.stock })
+      .from(productVariants)
+      .where(eq(productVariants.productId, product.id))
+      .orderBy(asc(productVariants.sortOrder), asc(productVariants.size)),
   ]);
 
   const category = categoryRow[0] ?? null;
+
+  const totalStock = sizes.length > 0 ? sizes.reduce((sum, item) => sum + item.stock, 0) : product.stock;
+  const soldOut = totalStock === 0;
 
   const related = product.categoryId
     ? await db
@@ -128,8 +135,6 @@ export default async function ProductDetailPage({ params }: PageProps) {
         .orderBy(asc(products.sortOrder), desc(products.updatedAt))
         .limit(RELATED_LIMIT)
     : [];
-
-  const soldOut = product.stock === 0;
 
   const galleryImages = images.map((image) => ({
     id: image.id,
@@ -198,26 +203,21 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 soldOut ? "bg-neutral-200 text-neutral-600" : "bg-emerald-50 text-emerald-700"
               }`}
             >
-              {soldOut ? "Stok habis" : `Tersedia · ${product.stock} unit`}
+              {soldOut ? "Stok habis" : `Tersedia · ${totalStock} unit`}
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <WaOrderButton
-              product={product}
-              settings={settings}
-              className="w-full sm:w-auto"
-            />
-            <AddToCartButton
-              product={{
-                slug: product.slug,
-                name: product.name,
-                price: product.price,
-                stock: product.stock,
-              }}
-              className="w-full sm:w-auto"
-            />
-          </div>
+          <ProductPurchase
+            slug={product.slug}
+            name={product.name}
+            price={product.price}
+            sizes={sizes}
+            fallbackStock={product.stock}
+            appUrl={env.APP_URL}
+            brandName={settings.brandName}
+            waNumber={settings.waNumber}
+            waMessageTemplate={settings.waMessageTemplate}
+          />
 
           <p className="text-xs text-neutral-500">
             Pesanan diteruskan ke WhatsApp. Tidak ada pembayaran di situs ini.

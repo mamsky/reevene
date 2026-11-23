@@ -8,7 +8,6 @@ import {
   IDLE_PRODUCT_STATE,
   MAX_PRODUCT_IMAGES,
   suggestSlug,
-  type ProductActionState,
   type ProductFieldErrors,
 } from "@/app/actions/product-state";
 import { formatRupiah } from "@/lib/format";
@@ -36,7 +35,10 @@ export type ProductFormProduct = {
   isFeatured: boolean;
   isActive: boolean;
   sortOrder: number;
+  sizes: { size: string; stock: number }[];
 };
+
+type SizeRow = { uid: string; size: string; stock: string };
 
 type Props =
   | { mode: "create"; categories: CategoryOption[]; onSuccess?: () => void }
@@ -109,6 +111,13 @@ export function ProductForm(props: Props) {
   const [galleryError, setGalleryError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragIndex = useRef<number | null>(null);
+  const [sizes, setSizes] = useState<SizeRow[]>(() =>
+    (initial?.sizes ?? []).map((item, index) => ({
+      uid: `size-${index}`,
+      size: item.size,
+      stock: String(item.stock),
+    })),
+  );
 
   const pricePreview = useMemo(() => {
     const parsed = Number(price);
@@ -179,6 +188,29 @@ export function ProductForm(props: Props) {
     setGallery((current) => current.filter((_, position) => position !== index));
   }
 
+  function addSizeRow() {
+    setSizes((current) => [...current, { uid: `size-new-${Date.now()}`, size: "", stock: "0" }]);
+  }
+
+  function updateSizeRow(index: number, patch: Partial<Omit<SizeRow, "uid">>) {
+    setSizes((current) =>
+      current.map((row, position) => (position === index ? { ...row, ...patch } : row)),
+    );
+  }
+
+  function removeSizeRow(index: number) {
+    setSizes((current) => current.filter((_, position) => position !== index));
+  }
+
+  const sizeTotal = useMemo(
+    () =>
+      sizes.reduce((sum, row) => {
+        const parsed = Number(row.stock);
+        return Number.isFinite(parsed) && parsed > 0 ? sum + Math.floor(parsed) : sum;
+      }, 0),
+    [sizes],
+  );
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -190,6 +222,14 @@ export function ProductForm(props: Props) {
         : { key: `new:${index}`, alt: item.alt },
     );
     data.set("gallery", JSON.stringify(payload));
+    data.set(
+      "variants",
+      JSON.stringify(
+        sizes
+          .map((row) => ({ size: row.size.trim(), stock: Number(row.stock) }))
+          .filter((row) => row.size !== ""),
+      ),
+    );
 
     for (const [index, item] of gallery.entries()) {
       if (item.kind === "new" && item.file) {
@@ -304,21 +344,82 @@ export function ProductForm(props: Props) {
             <FieldError errors={errors} field="price" />
           </div>
 
-          <div>
-            <label htmlFor="product-stock" className="block text-sm font-medium text-neutral-700">
-              Stok
-            </label>
-            <input
-              id="product-stock"
-              name="stock"
-              type="number"
-              min={0}
-              step={1}
-              required
-              defaultValue={initial?.stock ?? 0}
-              placeholder="0"
-              className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
-            />
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="product-stock" className="block text-sm font-medium text-neutral-700">
+                Stok
+              </label>
+              <button
+                type="button"
+                onClick={() => addSizeRow()}
+                data-testid="add-size"
+                className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+              >
+                Tambah ukuran
+              </button>
+            </div>
+
+            {sizes.length === 0 ? (
+              <div className="mt-2">
+                <input
+                  id="product-stock"
+                  name="stock"
+                  type="number"
+                  min={0}
+                  step={1}
+                  required
+                  defaultValue={initial?.stock ?? 0}
+                  placeholder="0"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+                />
+                <p data-testid="sizes-hint" className="mt-1 text-xs text-neutral-500">
+                  Produk tanpa ukuran memakai satu stok. Tambah ukuran bila produk punya
+                  beberapa varian.
+                </p>
+              </div>
+            ) : (
+              <ul data-testid="size-list" className="mt-2 space-y-2">
+                {sizes.map((row, index) => (
+                  <li
+                    key={row.uid}
+                    data-testid={`size-row-${index}`}
+                    className="flex items-center gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-2"
+                  >
+                    <input
+                      value={row.size}
+                      onChange={(event) => updateSizeRow(index, { size: event.target.value })}
+                      maxLength={40}
+                      placeholder="Ukuran, misal XL"
+                      aria-label={`Nama ukuran ${index + 1}`}
+                      data-testid={`size-name-${index}`}
+                      className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
+                    />
+                    <input
+                      value={row.stock}
+                      onChange={(event) => updateSizeRow(index, { stock: event.target.value })}
+                      type="number"
+                      min={0}
+                      step={1}
+                      placeholder="0"
+                      aria-label={`Stok ukuran ${index + 1}`}
+                      data-testid={`size-stock-${index}`}
+                      className="w-24 rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeSizeRow(index)}
+                      data-testid={`remove-size-${index}`}
+                      className="rounded border border-red-200 px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Hapus
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p data-testid="size-total" className="mt-2 text-xs text-neutral-600">
+              Total stok: {sizeTotal}
+            </p>
             <FieldError errors={errors} field="stock" />
           </div>
 

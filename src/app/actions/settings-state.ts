@@ -35,11 +35,21 @@ export type LogoActionState =
 
 export const IDLE_LOGO_STATE: LogoActionState = { status: "idle" };
 
-export const WA_PLACEHOLDERS = ["{brand}", "{product}", "{price}", "{url}", "{stock}"] as const;
+export const WA_PLACEHOLDERS = [
+  "{brand}",
+  "{product}",
+  "{size}",
+  "{qty}",
+  "{price}",
+  "{url}",
+  "{stock}",
+] as const;
 
 export const WA_SAMPLE_VALUES: Record<(typeof WA_PLACEHOLDERS)[number], string> = {
   "{brand}": "Reevene",
   "{product}": "Kaos Katun Hitam",
+  "{size}": "M",
+  "{qty}": "2",
   "{price}": "Rp 125.000",
   "{url}": "https://contoh.toko/produk/kaos-katun-hitam",
   "{stock}": "24",

@@ -3,19 +3,19 @@
 import Link from "next/link";
 
 import { useCart } from "@/components/cart-provider";
+import { cartKey } from "@/lib/cart";
 import { formatRupiah } from "@/lib/format";
 import { buildCartWhatsAppLink } from "@/lib/whatsapp";
 
 type CartViewProps = {
   waNumber: string;
   brandName: string;
-  baseUrl: string;
 };
 
 const STEP_CLASS =
   "flex h-8 w-8 items-center justify-center rounded-md border border-neutral-300 text-base font-semibold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40";
 
-export function CartView({ waNumber, brandName, baseUrl }: CartViewProps) {
+export function CartView({ waNumber, brandName }: CartViewProps) {
   const { items, count, subtotal, hydrated, updateQty, remove, clear } = useCart();
 
   if (!hydrated) {
@@ -48,74 +48,85 @@ export function CartView({ waNumber, brandName, baseUrl }: CartViewProps) {
     subtotal: formatRupiah(subtotal),
     items: items.map((item) => ({
       name: item.name,
+      size: item.size,
       price: formatRupiah(item.price),
       qty: item.qty,
-      url: `${baseUrl}/produk/${item.slug}`,
     })),
   });
 
   return (
     <div className="space-y-6">
       <ul data-testid="cart-items" className="divide-y divide-neutral-200 rounded-xl border border-neutral-200">
-        {items.map((item) => (
-          <li key={item.slug} data-testid="cart-item" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-            <div className="min-w-0 sm:flex-1">
-              <Link href={`/produk/${item.slug}`} className="text-sm font-medium text-neutral-900 hover:underline">
-                {item.name}
-              </Link>
-              <p className="mt-0.5 text-sm text-neutral-600">{formatRupiah(item.price)}</p>
-              <p data-testid="cart-item-stock" className="mt-0.5 text-xs text-neutral-500">
-                Stok tersedia: {item.stock}
-              </p>
-            </div>
+        {items.map((item) => {
+          const key = cartKey(item);
 
-            <div className="flex items-center justify-between gap-3 sm:contents">
-              <div className="flex items-center gap-2">
-              <button
-                type="button"
-                data-testid="cart-qty-dec"
-                aria-label={`Kurangi jumlah ${item.name}`}
-                disabled={item.qty <= 1}
-                onClick={() => updateQty(item.slug, item.qty - 1)}
-                className={STEP_CLASS}
-              >
-                −
-              </button>
-              <span
-                data-testid="cart-qty"
-                aria-live="polite"
-                className="w-8 text-center text-sm font-semibold tabular-nums"
-              >
-                {item.qty}
-              </span>
-              <button
-                type="button"
-                data-testid="cart-qty-inc"
-                aria-label={`Tambah jumlah ${item.name}`}
-                disabled={item.qty >= item.stock}
-                onClick={() => updateQty(item.slug, item.qty + 1)}
-                className={STEP_CLASS}
-              >
-                +
-              </button>
+          return (
+            <li
+              key={key}
+              data-testid="cart-item"
+              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4"
+            >
+              <div className="min-w-0 sm:flex-1">
+                <Link href={`/produk/${item.slug}`} className="text-sm font-medium text-neutral-900 hover:underline">
+                  {item.name}
+                </Link>
+                <p data-testid="cart-item-size" className="mt-0.5 text-sm text-neutral-600">
+                  Ukuran: {item.size}
+                </p>
+                <p className="mt-0.5 text-sm text-neutral-600">{formatRupiah(item.price)}</p>
+                <p data-testid="cart-item-stock" className="mt-0.5 text-xs text-neutral-500">
+                  Stok tersedia: {item.stock}
+                </p>
               </div>
 
-              <p data-testid="cart-line-total" className="text-sm font-semibold text-neutral-900 sm:w-28 sm:text-right">
-                {formatRupiah(item.price * item.qty)}
-              </p>
+              <div className="flex items-center justify-between gap-3 sm:contents">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="cart-qty-dec"
+                    aria-label={`Kurangi jumlah ${item.name} ukuran ${item.size}`}
+                    disabled={item.qty <= 1}
+                    onClick={() => updateQty(key, item.qty - 1)}
+                    className={STEP_CLASS}
+                  >
+                    −
+                  </button>
+                  <span
+                    data-testid="cart-qty"
+                    aria-live="polite"
+                    className="w-8 text-center text-sm font-semibold tabular-nums"
+                  >
+                    {item.qty}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="cart-qty-inc"
+                    aria-label={`Tambah jumlah ${item.name} ukuran ${item.size}`}
+                    disabled={item.qty >= item.stock}
+                    onClick={() => updateQty(key, item.qty + 1)}
+                    className={STEP_CLASS}
+                  >
+                    +
+                  </button>
+                </div>
 
-              <button
-                type="button"
-                data-testid="cart-remove"
-                aria-label={`Hapus ${item.name}`}
-                onClick={() => remove(item.slug)}
-                className="text-sm font-medium text-neutral-500 transition hover:text-red-600"
-              >
-                Hapus
-              </button>
-            </div>
-          </li>
-        ))}
+                <p data-testid="cart-line-total" className="text-sm font-semibold text-neutral-900 sm:w-28 sm:text-right">
+                  {formatRupiah(item.price * item.qty)}
+                </p>
+
+                <button
+                  type="button"
+                  data-testid="cart-remove"
+                  aria-label={`Hapus ${item.name} ukuran ${item.size}`}
+                  onClick={() => remove(key)}
+                  className="text-sm font-medium text-neutral-500 transition hover:text-red-600"
+                >
+                  Hapus
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-neutral-50 p-4">
@@ -131,7 +142,11 @@ export function CartView({ waNumber, brandName, baseUrl }: CartViewProps) {
           <button
             type="button"
             data-testid="cart-clear"
-            onClick={clear}
+            onClick={() => {
+              if (window.confirm("Kosongkan semua item dari keranjang?")) {
+                clear();
+              }
+            }}
             className="text-sm font-medium text-neutral-500 transition hover:text-red-600"
           >
             Kosongkan

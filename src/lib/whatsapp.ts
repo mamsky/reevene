@@ -4,9 +4,11 @@ export type WhatsAppVars = {
   price: string;
   url: string;
   stock: string;
+  size: string;
+  qty: string;
 };
 
-const PLACEHOLDER = /\{(brand|product|price|url|stock)\}/g;
+const PLACEHOLDER = /\{(brand|product|price|url|stock|size|qty)\}/g;
 
 /**
  * Replaces the known placeholders and drops any other `{word}` the admin may
@@ -26,6 +28,8 @@ export type WhatsAppLinkInput = {
   price: string;
   url: string;
   stock: string;
+  size: string;
+  qty: string;
 };
 
 /**
@@ -39,6 +43,8 @@ export function buildWhatsAppLink(input: WhatsAppLinkInput): string {
     price: input.price,
     url: input.url,
     stock: input.stock,
+    size: input.size,
+    qty: input.qty,
   });
 
   return `https://wa.me/${input.waNumber}?text=${encodeURIComponent(message)}`;
@@ -46,9 +52,9 @@ export function buildWhatsAppLink(input: WhatsAppLinkInput): string {
 
 export type CartMessageItem = {
   name: string;
+  size: string;
   price: string;
   qty: number;
-  url: string;
 };
 
 export type CartMessageInput = {
@@ -66,8 +72,9 @@ function singleLine(value: string): string {
 export function buildCartMessage(input: CartMessageInput): string {
   const lines = input.items.map((item, index) => {
     const position = index + 1;
+    const size = singleLine(item.size);
 
-    return `${position}. ${singleLine(item.name)}\n   ${item.qty} x ${item.price}\n   ${item.url}`;
+    return `${position}. ${singleLine(item.name)}\n   Ukuran: ${size}\n   ${item.qty} x ${item.price}`;
   });
 
   return [

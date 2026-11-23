@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AddToCartButton } from "@/components/add-to-cart-button";
+import { CardPurchase, type SizeOption } from "@/components/card-purchase";
 import { formatRupiah } from "@/lib/format";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
 import type { Product, ProductImage } from "@/lib/db/schema";
@@ -10,6 +10,7 @@ export type ProductCardData = Pick<Product, "name" | "slug" | "price" | "stock">
 export type ProductCardProps = {
   product: ProductCardData;
   image?: Pick<ProductImage, "storageKey" | "width" | "height" | "alt"> | null;
+  sizes?: SizeOption[];
 };
 
 function ProductImage({ image }: { image: ProductCardProps["image"] }) {
@@ -41,8 +42,9 @@ function ProductImage({ image }: { image: ProductCardProps["image"] }) {
   );
 }
 
-export function ProductCard({ product, image = null }: ProductCardProps) {
-  const soldOut = product.stock === 0;
+export function ProductCard({ product, image = null, sizes = [] }: ProductCardProps) {
+  const totalStock = sizes.length > 0 ? sizes.reduce((sum, item) => sum + item.stock, 0) : product.stock;
+  const soldOut = totalStock === 0;
 
   return (
     <article
@@ -71,17 +73,16 @@ export function ProductCard({ product, image = null }: ProductCardProps) {
             soldOut ? "bg-neutral-200 text-neutral-600" : "bg-emerald-50 text-emerald-700"
           }`}
         >
-          {soldOut ? "Stok habis" : `Tersedia · ${product.stock} unit`}
+          {soldOut ? "Stok habis" : `Tersedia · ${totalStock} unit`}
         </p>
 
-        <AddToCartButton
-          product={{
-            slug: product.slug,
-            name: product.name,
-            price: product.price,
-            stock: product.stock,
-          }}
-          className="mt-1 w-full"
+        <CardPurchase
+          slug={product.slug}
+          name={product.name}
+          price={product.price}
+          sizes={sizes}
+          fallbackStock={product.stock}
+          className="mt-1"
         />
       </div>
     </article>

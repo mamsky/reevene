@@ -8,13 +8,17 @@ const vars = {
   price: "Rp 175.000",
   url: "http://localhost:3000/produk/jaket-bomber-navy",
   stock: "Tersedia",
+  size: "L",
+  qty: "2",
 };
 
 describe("renderTemplate", () => {
   it("replaces every known placeholder", () => {
-    const out = renderTemplate("{brand}|{product}|{price}|{url}|{stock}", vars);
+    const out = renderTemplate("{brand}|{product}|{size}|{qty}|{price}|{url}|{stock}", vars);
 
-    expect(out).toBe(`${vars.brand}|${vars.product}|${vars.price}|${vars.url}|${vars.stock}`);
+    expect(out).toBe(
+      `${vars.brand}|${vars.product}|${vars.size}|${vars.qty}|${vars.price}|${vars.url}|${vars.stock}`,
+    );
     expect(out).not.toContain("{");
   });
 
@@ -64,21 +68,23 @@ describe("buildWhatsAppLink", () => {
 
 describe("buildCartMessage", () => {
   const items = [
-    { name: "Kaos Katun Hitam", price: "Rp 125.000", qty: 2, url: "http://localhost:3000/produk/kaos" },
-    { name: "Jaket Bomber Navy", price: "Rp 389.000", qty: 1, url: "http://localhost:3000/produk/jaket" },
+    { name: "Kaos Katun Hitam", size: "M", price: "Rp 125.000", qty: 2 },
+    { name: "Jaket Bomber Navy", size: "L", price: "Rp 389.000", qty: 1 },
   ];
 
-  it("lists every line with its quantity, unit price, and url", () => {
+  it("lists every line with its size, quantity, and unit price", () => {
     const message = buildCartMessage({ brand: "Reevene", items, subtotal: "Rp 639.000" });
 
     expect(message).toContain("Halo Reevene, saya mau pesan:");
-    expect(message).toContain(
-      "1. Kaos Katun Hitam\n   2 x Rp 125.000\n   http://localhost:3000/produk/kaos",
-    );
-    expect(message).toContain(
-      "2. Jaket Bomber Navy\n   1 x Rp 389.000\n   http://localhost:3000/produk/jaket",
-    );
+    expect(message).toContain("1. Kaos Katun Hitam\n   Ukuran: M\n   2 x Rp 125.000");
+    expect(message).toContain("2. Jaket Bomber Navy\n   Ukuran: L\n   1 x Rp 389.000");
     expect(message).toContain("Subtotal: Rp 639.000");
+  });
+
+  it("never includes a product url", () => {
+    const message = buildCartMessage({ brand: "Reevene", items, subtotal: "Rp 639.000" });
+
+    expect(message).not.toContain("http");
   });
 
   it("collapses newlines in a product name so it cannot forge an extra line", () => {

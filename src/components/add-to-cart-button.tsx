@@ -3,22 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart-provider";
-import type { CartItem } from "@/lib/cart";
+import { cartKey, type CartItem } from "@/lib/cart";
 
 export type AddToCartButtonProps = {
   product: Omit<CartItem, "qty">;
+  qty?: number;
   className?: string;
 };
 
 const BASE_CLASS =
   "inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition";
 
-export function AddToCartButton({ product, className = "" }: AddToCartButtonProps) {
+export function AddToCartButton({ product, qty = 1, className = "" }: AddToCartButtonProps) {
   const { add, items } = useCart();
-  const [added, setAdded] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const soldOut = product.stock === 0;
-  const inCart = items.find((item) => item.slug === product.slug)?.qty ?? 0;
+  const key = cartKey(product);
+  const inCart = items.find((item) => cartKey(item) === key)?.qty ?? 0;
   const atCeiling = inCart >= product.stock;
 
   useEffect(
@@ -47,16 +49,20 @@ export function AddToCartButton({ product, className = "" }: AddToCartButtonProp
       type="button"
       data-testid="add-to-cart"
       onClick={() => {
-        add(product);
-        setAdded(true);
+        if (atCeiling) {
+          setFeedback("Jumlah maksimum");
+        } else {
+          add(product, qty);
+          setFeedback("Ditambahkan");
+        }
         if (timerRef.current !== null) {
           window.clearTimeout(timerRef.current);
         }
-        timerRef.current = window.setTimeout(() => setAdded(false), 1500);
+        timerRef.current = window.setTimeout(() => setFeedback(null), 1500);
       }}
       className={`${BASE_CLASS} border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 ${className}`}
     >
-      {added ? (atCeiling ? "Jumlah maksimum" : "Ditambahkan") : "Tambah ke keranjang"}
+      {feedback ?? "Tambah ke keranjang"}
     </button>
   );
 }

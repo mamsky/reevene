@@ -27,8 +27,8 @@ export type CartContextValue = {
   subtotal: number;
   hydrated: boolean;
   add: (item: Omit<CartItem, "qty">, qty?: number) => void;
-  updateQty: (slug: string, qty: number) => void;
-  remove: (slug: string) => void;
+  updateQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
 };
 
@@ -113,15 +113,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const updateQty = useCallback(
-    (slug: string, qty: number) => {
-      mutate((current) => setQty(current, slug, qty));
+    (key: string, qty: number) => {
+      mutate((current) => setQty(current, key, qty));
     },
     [mutate],
   );
 
   const remove = useCallback(
-    (slug: string) => {
-      mutate((current) => removeItem(current, slug));
+    (key: string) => {
+      mutate((current) => removeItem(current, key));
     },
     [mutate],
   );
