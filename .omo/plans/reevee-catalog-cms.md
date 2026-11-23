@@ -613,7 +613,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `chore(config): enable standalone output with sharp tracing and harden next config`
   - **Recommended task executor category**: unspecified-low
 
-- [ ] 36. Implement the hybrid CSP and the full security-header set in `proxy.ts`
+- [x] 36. Implement the hybrid CSP and the full security-header set in `proxy.ts`
   - **What to do**: Extend `src/proxy.ts` with a `buildCsp({ nonce }: { nonce?: string })` helper and a header-writing wrapper. Two profiles:
     - **Admin profile** (matcher `/admin/:path*`): generate `const nonce = Buffer.from(crypto.randomUUID()).toString("base64")`; CSP = `default-src 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; frame-src 'self' https://www.google.com; upgrade-insecure-requests`. Set the nonce on the request headers (`x-nonce`) and set the CSP on **both** the request and the response so Next can propagate it to its own scripts.
     - **Public profile** (matcher for everything except `api`, `_next/static`, `_next/image`, `media`, `favicon.ico`, and prefetch requests): CSP = `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; frame-src https://www.google.com; upgrade-insecure-requests`. No nonce here, deliberately, so public pages stay static.
