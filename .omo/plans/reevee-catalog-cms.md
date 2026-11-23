@@ -677,7 +677,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `build(docker): add multi-stage image with non-root runner and healthcheck`
   - **Recommended task executor category**: deep-high
 
-- [ ] 41. Write the production compose file and the Caddy reverse proxy config
+- [x] 41. Write the production compose file and the Caddy reverse proxy config
   - **What to do**: Set an explicit top-level `name: reevee` in `docker-compose.prod.yml` so the project name — and therefore every volume name — is deterministic and does not depend on the checkout directory. Create `docker-compose.prod.yml` with three services and no more:
     - `mysql`: `image: mysql:8.4`, `command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci`, env from `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` (read from the server-side `.env`), volume `mysql_data:/var/lib/mysql`, `healthcheck: test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]`, `networks: [internal]`, **no `ports:` mapping**.
     - `app`: `build: { context: ., dockerfile: Dockerfile }`, `image: reevee:${IMAGE_TAG:-latest}`, `env_file: .env`, `environment: NODE_ENV=production`, `volumes: media_data:/data/media`, `depends_on: mysql: { condition: service_healthy }`, `networks: [internal, web]`, **no `ports:` mapping**.
