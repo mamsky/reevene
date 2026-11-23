@@ -627,7 +627,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(security): add hybrid csp and strict security headers`
   - **Recommended task executor category**: deep-high
 
-- [ ] 37. Run the authorization and validation sweep across every Server Action
+- [x] 37. Run the authorization and validation sweep across every Server Action
   - **What to do**: Enumerate every file in `src/app/actions/` and every Server Action exported anywhere (`grep -rn "use server" src`). For each one, verify and fix so that: (1) the first statement is `await requireAdmin()` (except `signOut`, which uses `getSession()` and tolerates null); (2) every input is parsed by a Zod schema — no `formData.get("x") as string` casts; (3) no function accepts `userId`, `role`, `actorId`, or `isAdmin` as a parameter; (4) every mutation calls `recordAudit`; (5) every mutation calls the correct `revalidatePath` set. Produce `docs/AUTHZ-MATRIX.md` as a table with one row per action: file, action name, guard present (Y/N), schema, audit (Y/N), revalidated paths. Then write `e2e/authz.spec.ts` that calls each mutating endpoint **without** a session (via `page.request.post` against the action's form target where feasible, or by driving the UI in a logged-out context) and asserts no data changes.
   - **Must NOT do**: Do not treat the `proxy.ts` redirect as sufficient. Do not skip an action because it "looks read-only". Do not silence a type error with `as any`. Do not leave a row of the matrix blank.
   - **Closes**: GAP-8
