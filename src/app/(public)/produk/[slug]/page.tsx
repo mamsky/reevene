@@ -4,6 +4,7 @@ import { cache } from "react";
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { env } from "@/env";
+import { AddToCartButton } from "@/components/add-to-cart-button";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
 import { WaOrderButton } from "@/components/wa-order-button";
@@ -201,11 +202,22 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </p>
           </div>
 
-          <WaOrderButton
-            product={product}
-            settings={settings}
-            className="w-full sm:w-auto"
-          />
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <WaOrderButton
+              product={product}
+              settings={settings}
+              className="w-full sm:w-auto"
+            />
+            <AddToCartButton
+              product={{
+                slug: product.slug,
+                name: product.name,
+                price: product.price,
+                stock: product.stock,
+              }}
+              className="w-full sm:w-auto"
+            />
+          </div>
 
           <p className="text-xs text-neutral-500">
             Pesanan diteruskan ke WhatsApp. Tidak ada pembayaran di situs ini.

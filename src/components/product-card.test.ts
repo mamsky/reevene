@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { CartProvider } from "@/components/cart-provider";
 import { ProductCard } from "@/components/product-card";
 import { WaOrderButton } from "@/components/wa-order-button";
 
@@ -21,11 +22,12 @@ const image = {
   alt: "Jaket bomber navy",
 };
 
+const render = (ui: React.ReactElement) =>
+  renderToStaticMarkup(createElement(CartProvider, null, ui));
+
 describe("ProductCard", () => {
   it("renders the primary image with a srcSet, sizes and intrinsic dimensions", () => {
-    const html = renderToStaticMarkup(
-      createElement(ProductCard, { product: inStock, image }),
-    );
+    const html = render(createElement(ProductCard, { product: inStock, image }));
 
     expect(html).toContain('srcSet="/media/4d/4d51b814-0000-4000-8000-000000000000.webp 1600w');
     expect(html).toContain("/media/4d/4d51b814-0000-4000-8000-000000000000-sm.webp 640w");
@@ -37,7 +39,7 @@ describe("ProductCard", () => {
   });
 
   it("shows the formatted price and an in-stock badge", () => {
-    const html = renderToStaticMarkup(createElement(ProductCard, { product: inStock, image }));
+    const html = render(createElement(ProductCard, { product: inStock, image }));
 
     expect(html).toContain("Rp 175.000");
     expect(html).toContain("Tersedia");
@@ -45,14 +47,14 @@ describe("ProductCard", () => {
   });
 
   it("renders a neutral placeholder instead of an img when there is no image", () => {
-    const html = renderToStaticMarkup(createElement(ProductCard, { product: inStock }));
+    const html = render(createElement(ProductCard, { product: inStock }));
 
     expect(html).toContain('data-testid="product-image-placeholder"');
     expect(html).not.toContain("<img");
   });
 
   it("marks a sold-out product with the out-of-stock badge", () => {
-    const html = renderToStaticMarkup(createElement(ProductCard, { product: soldOut, image }));
+    const html = render(createElement(ProductCard, { product: soldOut, image }));
 
     expect(html).toContain("Stok habis");
     expect(html).not.toContain("Tersedia");

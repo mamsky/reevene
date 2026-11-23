@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CartLink } from "@/components/cart-link";
 import { mediaUrl } from "@/lib/media";
 import type { SiteSettings } from "@/lib/db/schema";
 
@@ -58,6 +59,8 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <CartLink />
+
           <a
             href={siteWhatsAppHref(settings)}
             target="_blank"

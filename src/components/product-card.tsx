@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AddToCartButton } from "@/components/add-to-cart-button";
 import { formatRupiah } from "@/lib/format";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
 import type { Product, ProductImage } from "@/lib/db/schema";
@@ -70,8 +71,18 @@ export function ProductCard({ product, image = null }: ProductCardProps) {
             soldOut ? "bg-neutral-200 text-neutral-600" : "bg-emerald-50 text-emerald-700"
           }`}
         >
-          {soldOut ? "Stok habis" : "Tersedia"}
+          {soldOut ? "Stok habis" : `Tersedia · ${product.stock} unit`}
         </p>
+
+        <AddToCartButton
+          product={{
+            slug: product.slug,
+            name: product.name,
+            price: product.price,
+            stock: product.stock,
+          }}
+          className="mt-1 w-full"
+        />
       </div>
     </article>
   );
