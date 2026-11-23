@@ -516,7 +516,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `feat(public): add public layout with responsive navigation and footer`
   - **Recommended task executor category**: visual-engineering
 
-- [ ] 28. Build the home page: banner carousel, featured products, product grid
+- [x] 28. Build the home page: banner carousel, featured products, product grid
   - **What to do**: Create `src/app/(public)/page.tsx` with three sections, each independently guarded: (1) **Banner** — active banners ordered by `sortOrder`; if more than one, a CSS-only scroll-snap carousel with no JavaScript; if zero, the section renders nothing (no empty box). Each banner shows image (or a gradient fallback when `imageKey` is null), title, subtitle, and an optional CTA button. (2) **Produk Unggulan** — active, non-deleted products with `isFeatured`, limited to 8, ordered by `sortOrder` then `updatedAt` desc; the section is hidden entirely when empty. (3) **Semua Produk** — the first 12 active products with a `Lihat semua produk` link to `/produk`; hidden when the catalog is empty, in which case a single friendly empty state renders: `Belum ada produk yang ditampilkan.` Use `export const revalidate = 60` plus explicit `revalidatePath("/")` calls from every admin mutation so updates appear immediately. Set the page metadata from `siteSettings.seoTitle`/`seoDescription` with sane fallbacks.
   - **Must NOT do**: Do not ship a JavaScript carousel library. Do not render a section header for an empty section. Do not fetch all products to compute the featured list in memory. Do not use `dangerouslySetInnerHTML` for banner text.
   - **Closes**: GAP-1, GAP-6, GAP-9
