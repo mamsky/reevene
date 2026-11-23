@@ -63,8 +63,12 @@ export function LoginForm({ next }: { next: string }) {
     router.refresh();
   }
 
+  // `method="post"` is not redundant: the form is client-rendered, so a submit
+  // that lands before hydration has no React handler to call `preventDefault`.
+  // Without it the browser performs a native GET and appends `?password=...` to
+  // the URL, which then leaks into history, server logs and Referer headers.
   return (
-    <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+    <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit} noValidate>
       <div>
         <label
           className="block text-sm font-medium text-neutral-900"

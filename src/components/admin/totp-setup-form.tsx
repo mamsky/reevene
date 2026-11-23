@@ -124,7 +124,7 @@ export function TotpSetupForm() {
 
   if (stage === "password") {
     return (
-      <form className="mt-6 space-y-4" onSubmit={handleEnable} noValidate>
+      <form className="mt-6 space-y-4" method="post" onSubmit={handleEnable} noValidate>
         <p className="text-sm text-neutral-600">
           Masukkan password Anda untuk memulai pendaftaran authenticator.
         </p>
@@ -219,7 +219,7 @@ export function TotpSetupForm() {
         </label>
       </div>
 
-      <form className="space-y-3" onSubmit={handleVerify} noValidate>
+      <form className="space-y-3" method="post" onSubmit={handleVerify} noValidate>
         <div>
           <label
             className="block text-sm font-medium text-neutral-800"

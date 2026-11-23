@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fileTypeFromBuffer } from "file-type";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const written = vi.hoisted(() => new Map<string, Buffer>());
 
-vi.mock("@/lib/media", () => ({
+const { writeMedia, deleteMedia } = vi.hoisted(() => ({
   writeMedia: vi.fn(async (key: string, buffer: Buffer) => {
     written.set(key, Buffer.from(buffer));
   }),
@@ -13,6 +15,8 @@ vi.mock("@/lib/media", () => ({
     written.delete(key);
   }),
 }));
+
+vi.mock("@/lib/media", () => ({ writeMedia, deleteMedia }));
 
 const { processUpload, UploadError } = await import("@/lib/upload");
 
@@ -32,6 +36,8 @@ function codeOf(error: unknown): string | undefined {
 
 beforeEach(() => {
   written.clear();
+  writeMedia.mockClear();
+  deleteMedia.mockClear();
 });
 
 describe("processUpload", () => {
@@ -94,6 +100,86 @@ describe("processUpload", () => {
     await expect(
       processUpload(fileFrom(oversized), { maxBytes: 50 * 1024 * 1024 }),
     ).rejects.toSatisfy((error: unknown) => codeOf(error) === "TOO_LARGE");
+  });
+
+  it("accepts a real JPEG", async () => {
+    const result = await processUpload(
+      fileFrom(await fixtureBuffer("sample.jpg"), "foto.jpg", "image/jpeg"),
+    );
+
+    expect(result.keyLarge).toMatch(/^[a-z0-9]{2}\/[a-z0-9-]{36}\.webp$/);
+    expect(written.size).toBe(2);
+    expect(result.width).toBe(800);
+    expect(result.height).toBe(500);
+  });
+
+  it("accepts a real WebP", async () => {
+    const result = await processUpload(
+      fileFrom(await fixtureBuffer("sample.webp"), "foto.webp", "image/webp"),
+    );
+
+    expect(written.size).toBe(2);
+    expect(result.width).toBe(800);
+  });
+
+  it("cannot be smuggled past the allow-list even when the browser claims svg", async () => {
+    const svg = await fixtureBuffer("evil.svg");
+    expect(await fileTypeFromBuffer(svg)).toBeUndefined();
+    await expect(
+      processUpload(fileFrom(svg, "logo.svg", "image/svg+xml")),
+    ).rejects.toSatisfy((error: unknown) => codeOf(error) === "BAD_TYPE");
+  });
+
+  it("rejects a real GIF, which is a genuine image the allow-list excludes", async () => {
+    const buffer = await fixtureBuffer("sample.gif");
+    expect((await fileTypeFromBuffer(buffer))?.mime).toBe("image/gif");
+    await expect(
+      processUpload(fileFrom(buffer, "animasi.gif", "image/gif")),
+    ).rejects.toSatisfy((error: unknown) => codeOf(error) === "BAD_TYPE");
+    expect(written.size).toBe(0);
+  });
+
+  it("accepts a JPEG/PHP polyglot but stores no PHP in the output", async () => {
+    const buffer = await fixtureBuffer("polyglot.jpg");
+    expect(buffer.includes(Buffer.from("<?php"))).toBe(true);
+
+    const result = await processUpload(fileFrom(buffer, "foto.jpg", "image/jpeg"));
+
+    expect(result.keyLarge).toMatch(/\.webp$/);
+    expect(written.size).toBe(2);
+    for (const stored of written.values()) {
+      expect(stored.includes(Buffer.from("<?php"))).toBe(false);
+      expect(stored.subarray(8, 12).toString("ascii")).toBe("WEBP");
+    }
+  });
+
+  it("applies the EXIF orientation instead of copying it through", async () => {
+    const buffer = await fixtureBuffer("rotated.jpg");
+    const result = await processUpload(fileFrom(buffer, "miring.jpg", "image/jpeg"));
+
+    expect(result.width).toBe(500);
+    expect(result.height).toBe(800);
+
+    const stored = await sharp([...written.values()][0]).metadata();
+    expect(stored.width).toBe(500);
+    expect(stored.height).toBe(800);
+    expect(stored.orientation ?? 1).toBe(1);
+  });
+
+  it("leaves no orphan when the second variant cannot be written", async () => {
+    writeMedia.mockImplementationOnce(async (key: string, buffer: Buffer) => {
+      written.set(key, Buffer.from(buffer));
+    });
+    writeMedia.mockImplementationOnce(async () => {
+      throw new Error("disk penuh");
+    });
+
+    await expect(
+      processUpload(fileFrom(await fixtureBuffer("sample.png"), "foto.png", "image/png")),
+    ).rejects.toThrow("disk penuh");
+
+    expect(written.size).toBe(0);
+    expect(deleteMedia).toHaveBeenCalledTimes(1);
   });
 });
 

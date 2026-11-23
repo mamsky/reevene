@@ -44,12 +44,19 @@ export type AdminSession = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 /**
  * The authorization boundary for every admin layout and Server Action.
  *
- * Redirects (never returns) in four cases:
+ * Redirects (never returns) in five cases:
  *   - no session                  -> /admin/login
+ *   - user is banned              -> /admin/forbidden (403 page)
  *   - role is not "admin"         -> /admin/forbidden (403 page)
  *   - 2FA enrolled but challenge  -> /admin/2fa
  *     not completed
  *   - 2FA not enrolled yet        -> /admin/2fa/setup
+ *
+ * The banned check cannot be delegated to Better Auth. The admin plugin only
+ * consults `user.banned` inside its `session.create.before` hook, so banning an
+ * account blocks the *next* sign-in but leaves every already-issued session
+ * valid until it expires. Checking here closes that window on the very next
+ * request.
  *
  * The last check is skipped when `allowUnenrolled` is true, which is what the
  * `(admin-auth)` layout passes so the setup page itself can render. Without
@@ -69,6 +76,10 @@ export async function requireAdmin(
       redirect("/admin/2fa");
     }
     redirect("/admin/login");
+  }
+
+  if (session.user.banned) {
+    redirect("/admin/forbidden");
   }
 
   if (session.user.role !== "admin") {

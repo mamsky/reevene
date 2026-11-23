@@ -77,6 +77,22 @@ describe("requireAdmin", () => {
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/forbidden");
   });
 
+  it("redirects to the 403 page when an admin is banned", async () => {
+    getSessionMock.mockResolvedValue(adminSession({ banned: true }));
+
+    await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/forbidden");
+  });
+
+  it("still rejects a banned user whose session is otherwise valid", async () => {
+    const session = adminSession({ banned: true, role: "admin", twoFactorEnabled: true });
+    getSessionMock.mockResolvedValue(session);
+
+    await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT:/admin/forbidden");
+    await expect(requireAdmin({ allowUnenrolled: true })).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/forbidden",
+    );
+  });
+
   it("redirects to 2fa setup when the admin has not enrolled", async () => {
     getSessionMock.mockResolvedValue(adminSession({ twoFactorEnabled: false }));
 
