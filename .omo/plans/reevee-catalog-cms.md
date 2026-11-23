@@ -638,7 +638,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `chore(security): audit and enforce authz plus validation on every server action`
   - **Recommended task executor category**: deep-high
 
-- [ ] 38. Build the upload and authentication security test suite
+- [x] 38. Build the upload and authentication security test suite
   - **What to do**: Create `src/lib/upload.test.ts`, `src/lib/media.test.ts`, and `src/lib/session.test.ts` covering, at minimum:
     - Upload: PNG/JPEG/WebP accepted; `.txt`→`.png` rename rejected; SVG with `<script>` rejected; polyglot (JPEG header + PHP payload) accepted but the stored bytes contain no `<?php`; 6 MB rejected before buffering; 7000 px rejected; EXIF-rotated JPEG produces correctly oriented output; a failed second variant leaves no orphan file.
     - Media: traversal keys (`..`, encoded `%2e%2e`, absolute paths, backslashes, NUL) all rejected; a valid key resolves under `MEDIA_ROOT`; delete is idempotent.
