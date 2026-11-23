@@ -1,15 +1,3 @@
-const LEADING_H1 = /^[ \t]{0,3}#[ \t]+[^\r\n]*(?:\r?\n|$)/;
-const LEADING_BLANK_LINES = /^(?:[ \t]*\r?\n)+/;
-
-/**
- * CMS bodies open with their own `#` title, which would render a second
- * heading right below the page's `<h1>`. Only the first line is dropped —
- * any later heading is real body content.
- */
-export function stripLeadingHeading(markdown: string): string {
-  return markdown.replace(LEADING_H1, "").replace(LEADING_BLANK_LINES, "");
-}
-
 /**
  * Keeps the brand in the heading without repeating it when the admin already
  * wrote it there, so "Tentang Reevene" stays as-is but "Cara Pesan" gains it.

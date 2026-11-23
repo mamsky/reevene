@@ -3,9 +3,8 @@ import { asc, eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { orderSteps, pages } from "@/lib/db/schema";
-import { fallbackParagraph, stripLeadingHeading, withBrand } from "@/lib/cms-page";
-import { renderMarkdown } from "@/lib/markdown";
-import { META_DESCRIPTION_LENGTH, toPlainText, truncate } from "@/lib/product-jsonld";
+import { fallbackParagraph, withBrand } from "@/lib/cms-page";
+import { META_DESCRIPTION_LENGTH, htmlToPlainText, truncate } from "@/lib/product-jsonld";
 import { getSiteSettings } from "@/lib/settings";
 
 export const revalidate = 60;
@@ -13,7 +12,7 @@ export const revalidate = 60;
 const SLUG = "cara-pesan";
 
 type Loaded = {
-  page: { title: string; bodyMarkdown: string } | null;
+  page: { title: string; bodyHtml: string } | null;
   steps: { id: string; title: string; description: string }[];
 };
 
@@ -24,7 +23,7 @@ type Loaded = {
 const loadContent = cache(async (): Promise<Loaded> => {
   const [pageRows, stepRows] = await Promise.all([
     db
-      .select({ title: pages.title, bodyMarkdown: pages.bodyMarkdown })
+      .select({ title: pages.title, bodyHtml: pages.bodyHtml })
       .from(pages)
       .where(eq(pages.slug, SLUG))
       .limit(1),
@@ -47,7 +46,7 @@ export async function generateMetadata() {
   const brand = settings.brandName || "Reevene";
   const heading = withBrand(content.page?.title || "Cara Pesan", brand);
   const description = content.page
-    ? truncate(toPlainText(content.page.bodyMarkdown), META_DESCRIPTION_LENGTH)
+    ? truncate(htmlToPlainText(content.page.bodyHtml), META_DESCRIPTION_LENGTH)
     : "";
 
   return {
@@ -62,8 +61,7 @@ export default async function HowToOrderPage() {
   const [content, settings] = await Promise.all([loadContent(), getSiteSettings()]);
   const brand = settings.brandName || "Reevene";
   const heading = withBrand(content.page?.title || "Cara Pesan", brand);
-  const body = content.page ? stripLeadingHeading(content.page.bodyMarkdown) : "";
-  const html = renderMarkdown(body);
+  const html = content.page?.bodyHtml ?? "";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">

@@ -9,7 +9,7 @@ export function isEditablePageSlug(slug: string): slug is EditablePageSlug {
 export type PageActionState =
   | { status: "idle" }
   | { status: "success"; message: string }
-  | { status: "error"; message: string; fieldErrors?: { title?: string; bodyMarkdown?: string } };
+  | { status: "error"; message: string; fieldErrors?: { title?: string; bodyHtml?: string } };
 
 export const IDLE_PAGE_STATE: PageActionState = { status: "idle" };
 

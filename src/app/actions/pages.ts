@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { pages } from "@/lib/db/schema";
-import { renderMarkdown } from "@/lib/markdown";
+import { sanitizePageHtml } from "@/lib/markdown";
 import { requireAdmin } from "@/lib/session";
 import { pageUpdateSchema } from "@/lib/validation/page";
 
@@ -29,7 +29,7 @@ export async function updatePage(_previous: PageActionState, formData: FormData)
   }
 
   const existing = await db
-    .select({ id: pages.id, title: pages.title, bodyMarkdown: pages.bodyMarkdown })
+    .select({ id: pages.id, title: pages.title, bodyHtml: pages.bodyHtml })
     .from(pages)
     .where(eq(pages.slug, slug))
     .limit(1);
@@ -43,16 +43,16 @@ export async function updatePage(_previous: PageActionState, formData: FormData)
   const parsed = pageUpdateSchema.safeParse({
     id: before.id,
     title: formData.get("title"),
-    bodyMarkdown: formData.get("bodyMarkdown") ?? "",
+    bodyHtml: formData.get("bodyHtml") ?? "",
   });
 
   if (!parsed.success) {
-    const fieldErrors: { title?: string; bodyMarkdown?: string } = {};
+    const fieldErrors: { title?: string; bodyHtml?: string } = {};
 
     for (const issue of parsed.error.issues) {
       const key = issue.path[0];
 
-      if (key === "title" || key === "bodyMarkdown") {
+      if (key === "title" || key === "bodyHtml") {
         fieldErrors[key] ??= issue.message;
       }
     }
@@ -64,11 +64,13 @@ export async function updatePage(_previous: PageActionState, formData: FormData)
     };
   }
 
+  const safeHtml = sanitizePageHtml(parsed.data.bodyHtml ?? "");
+
   await db
     .update(pages)
     .set({
       title: parsed.data.title,
-      bodyMarkdown: parsed.data.bodyMarkdown,
+      bodyHtml: safeHtml,
       updatedAt: new Date(),
     })
     .where(eq(pages.id, before.id));
@@ -77,8 +79,8 @@ export async function updatePage(_previous: PageActionState, formData: FormData)
     action: "page.update",
     entityType: "page",
     entityId: before.id,
-    before: { title: before.title, bodyMarkdown: before.bodyMarkdown },
-    after: { title: parsed.data.title, bodyMarkdown: parsed.data.bodyMarkdown },
+    before: { title: before.title, bodyHtml: before.bodyHtml },
+    after: { title: parsed.data.title, bodyHtml: safeHtml },
   });
 
   revalidatePageSurfaces(slug);
@@ -91,8 +93,8 @@ export async function updatePage(_previous: PageActionState, formData: FormData)
  * page. Rendering preview HTML in the browser would need a second sanitiser
  * that could drift from this one.
  */
-export async function previewPageMarkdown(markdown: string): Promise<string> {
+export async function previewPageHtml(html: string): Promise<string> {
   await requireAdmin();
 
-  return renderMarkdown(markdown);
+  return sanitizePageHtml(html);
 }

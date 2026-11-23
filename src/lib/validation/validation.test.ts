@@ -121,11 +121,11 @@ describe("bannerSchema", () => {
 
 describe("pageSchema", () => {
   it("accepts a valid page", () => {
-    expect(pageSchema.safeParse({ slug: "tentang", title: "Tentang", bodyMarkdown: "# Hai" }).success).toBe(true);
+    expect(pageSchema.safeParse({ slug: "tentang", title: "Tentang", bodyHtml: "<p>Hai</p>" }).success).toBe(true);
   });
 
   it("rejects a missing title", () => {
-    expect(pageSchema.safeParse({ slug: "tentang", bodyMarkdown: "" }).success).toBe(false);
+    expect(pageSchema.safeParse({ slug: "tentang", bodyHtml: "" }).success).toBe(false);
   });
 });
 

@@ -1,14 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useActionState, useEffect, useState, useTransition } from "react";
 
-import { previewPageMarkdown, updatePage } from "@/app/actions/pages";
+import { previewPageHtml, updatePage } from "@/app/actions/pages";
 import { IDLE_PAGE_STATE, type PageActionState } from "@/app/actions/page-state";
+
+const RichTextEditor = dynamic(() => import("@/components/admin/rich-text-editor"), {
+  ssr: false,
+  loading: () => <p className="rounded border border-neutral-300 px-3 py-8 text-sm text-neutral-500">Memuat editor…</p>,
+});
 
 type Props = {
   slug: string;
   title: string;
-  bodyMarkdown: string;
+  bodyHtml: string;
 };
 
 function Feedback({ state }: { state: PageActionState }) {
@@ -33,10 +39,10 @@ function Feedback({ state }: { state: PageActionState }) {
   );
 }
 
-export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
+export function PageEditorForm({ slug, title, bodyHtml }: Props) {
   const [state, formAction, pending] = useActionState(updatePage, IDLE_PAGE_STATE);
   const [tab, setTab] = useState<"tulis" | "pratinjau">("tulis");
-  const [body, setBody] = useState(bodyMarkdown);
+  const [body, setBody] = useState(bodyHtml);
   const [preview, setPreview] = useState("");
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPreviewing, startPreview] = useTransition();
@@ -50,7 +56,7 @@ export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
 
     startPreview(async () => {
       try {
-        const html = await previewPageMarkdown(body);
+        const html = await previewPageHtml(body);
 
         if (!cancelled) {
           setPreview(html);
@@ -73,6 +79,7 @@ export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
   return (
     <form action={formAction} className="space-y-6" data-testid="page-editor-form">
       <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="bodyHtml" value={body} />
 
       <Feedback state={state} />
 
@@ -99,9 +106,7 @@ export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
 
       <div>
         <div className="flex items-center justify-between">
-          <label htmlFor="page-body" className="block text-sm font-medium text-neutral-900">
-            Isi halaman
-          </label>
+          <span className="block text-sm font-medium text-neutral-900">Isi halaman</span>
           <div role="tablist" aria-label="Mode editor" className="flex gap-1">
             <button
               type="button"
@@ -134,17 +139,8 @@ export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
           </div>
         </div>
 
-        <div className={tab === "tulis" ? "mt-1" : "mt-1 hidden"}>
-          <textarea
-            id="page-body"
-            name="bodyMarkdown"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={20}
-            maxLength={50000}
-            placeholder="Tulis isi halaman dalam format Markdown…"
-            className="w-full rounded border border-neutral-300 px-3 py-2 font-mono text-sm"
-          />
+        <div className={tab === "tulis" ? "mt-1" : "mt-1 hidden"} data-testid="page-editor-wrap">
+          <RichTextEditor data={bodyHtml} onChange={setBody} />
           <p data-testid="page-char-count" className="mt-1 text-xs text-neutral-500">
             {body.length}/50000 karakter
           </p>
@@ -162,17 +158,14 @@ export function PageEditorForm({ slug, title, bodyMarkdown }: Props) {
             ) : isPreviewing && !preview ? (
               <p className="text-neutral-500">Memuat pratinjau…</p>
             ) : (
-            <div
-              className="markdown-body"
-              dangerouslySetInnerHTML={{ __html: preview }}
-            />
+              <div className="markdown-body" dangerouslySetInnerHTML={{ __html: preview }} />
             )}
           </div>
         ) : null}
 
-        {fieldErrors?.bodyMarkdown ? (
-          <p data-testid="error-bodyMarkdown" role="alert" className="mt-1 text-sm text-red-700">
-            {fieldErrors.bodyMarkdown}
+        {fieldErrors?.bodyHtml ? (
+          <p data-testid="error-bodyHtml" role="alert" className="mt-1 text-sm text-red-700">
+            {fieldErrors.bodyHtml}
           </p>
         ) : null}
       </div>

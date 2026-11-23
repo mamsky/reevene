@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildProductJsonLd,
+  htmlToPlainText,
   META_DESCRIPTION_LENGTH,
   serializeJsonLd,
   toPlainText,
@@ -109,5 +110,36 @@ describe("truncate", () => {
 
     expect(result).toHaveLength(META_DESCRIPTION_LENGTH);
     expect(result.endsWith("…")).toBe(true);
+  });
+});
+
+describe("htmlToPlainText", () => {
+  it("drops tags and keeps the text", () => {
+    expect(htmlToPlainText("<h2>Judul</h2><p>Isi halaman.</p>")).toBe("Judul Isi halaman.");
+  });
+
+  it("drops a script and a style block with their contents", () => {
+    const text = htmlToPlainText("<p>aman</p><script>alert(1)</script><style>p{color:red}</style>");
+
+    expect(text).toBe("aman");
+    expect(text).not.toContain("alert");
+    expect(text).not.toContain("color");
+  });
+
+  it("decodes the entities a description could carry", () => {
+    expect(htmlToPlainText("<p>Kopi &amp; teh &quot;enak&quot;</p>")).toBe('Kopi & teh "enak"');
+  });
+
+  it("decodes a numeric entity so it cannot smuggle markup into a meta tag", () => {
+    expect(htmlToPlainText("<p>&#60;b&#62;</p>")).toBe("<b>");
+  });
+
+  it("collapses whitespace and trims the ends", () => {
+    expect(htmlToPlainText("<p>  satu\n\n dua  </p>")).toBe("satu dua");
+  });
+
+  it("returns an empty string when there is no text left", () => {
+    expect(htmlToPlainText("<p></p>")).toBe("");
+    expect(htmlToPlainText("")).toBe("");
   });
 });

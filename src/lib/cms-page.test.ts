@@ -1,40 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fallbackParagraph, stripLeadingHeading, withBrand } from "@/lib/cms-page";
-
-describe("stripLeadingHeading", () => {
-  it("drops a leading h1 and the blank line after it", () => {
-    expect(stripLeadingHeading("# Tentang Reevene\n\nIsi halaman.")).toBe("Isi halaman.");
-  });
-
-  it("leaves later headings intact", () => {
-    const body = "## Siapa Kami\n\nIsi.\n\n### Hubungi\n\nKirim pesan.";
-
-    expect(stripLeadingHeading(body)).toBe(body);
-  });
-
-  it("drops only the first heading when several are present", () => {
-    expect(stripLeadingHeading("# Judul\n\n## Sub\n\nIsi.")).toBe("## Sub\n\nIsi.");
-  });
-
-  it("handles a body that is nothing but a heading", () => {
-    expect(stripLeadingHeading("# Hanya Judul")).toBe("");
-  });
-
-  it("ignores a heading that is indented too far to be a heading", () => {
-    const body = "    # bukan heading";
-
-    expect(stripLeadingHeading(body)).toBe(body);
-  });
-
-  it("leaves a body with no leading heading untouched", () => {
-    expect(stripLeadingHeading("Isi langsung.")).toBe("Isi langsung.");
-  });
-
-  it("returns an empty string unchanged", () => {
-    expect(stripLeadingHeading("")).toBe("");
-  });
-});
+import { fallbackParagraph, withBrand } from "@/lib/cms-page";
 
 describe("withBrand", () => {
   it("appends the brand when the heading does not name it", () => {

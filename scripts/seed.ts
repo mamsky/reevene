@@ -190,17 +190,17 @@ async function main(): Promise<void> {
       {
         slug: "tentang",
         title: "Tentang Kami",
-        bodyMarkdown: `# Tentang ${brandName}\n\n${brandName} adalah toko yang menjual produk pilihan dengan kualitas yang kami jaga sendiri.\n\nKami percaya proses jual beli seharusnya sederhana: lihat katalog, tanya lewat WhatsApp, lalu barang dikirim ke alamat Anda.\n\n*Ganti teks ini dengan cerita toko Anda.*`,
+        bodyHtml: `<h2>Tentang ${brandName}</h2><p>${brandName} adalah toko yang menjual produk pilihan dengan kualitas yang kami jaga sendiri.</p><p>Kami percaya proses jual beli seharusnya sederhana: lihat katalog, tanya lewat WhatsApp, lalu barang dikirim ke alamat Anda.</p><p><em>Ganti teks ini dengan cerita toko Anda.</em></p>`,
       },
       {
         slug: "cara-pesan",
         title: "Cara Pesan",
-        bodyMarkdown: `# Cara Pesan\n\n1. Buka halaman **Produk** dan pilih barang yang Anda inginkan.\n2. Klik tombol **Pesan via WhatsApp** pada halaman produk.\n3. Pesan akan terisi otomatis dengan nama produk dan harganya.\n4. Konfirmasi stok dan alamat pengiriman kepada kami.\n5. Lakukan pembayaran sesuai instruksi, lalu barang kami kirim.\n\n*Ganti teks ini dengan alur pesan toko Anda.*`,
+        bodyHtml: `<h2>Cara Pesan</h2><ol><li>Buka halaman <strong>Produk</strong> dan pilih barang yang Anda inginkan.</li><li>Klik tombol <strong>Pesan via WhatsApp</strong> pada halaman produk.</li><li>Pesan akan terisi otomatis dengan nama produk dan harganya.</li><li>Konfirmasi stok dan alamat pengiriman kepada kami.</li><li>Lakukan pembayaran sesuai instruksi, lalu barang kami kirim.</li></ol><p><em>Ganti teks ini dengan alur pesan toko Anda.</em></p>`,
       },
       {
         slug: "kontak",
         title: "Kontak",
-        bodyMarkdown: `# Kontak\n\nWhatsApp adalah jalur tercepat untuk menghubungi kami.\n\n- **WhatsApp**: lihat tombol di halaman ini\n- **Email**: halo@example.com\n- **Jam operasional**: Senin–Sabtu, 09.00–17.00 WIB\n\n*Ganti teks ini dengan kontak asli toko Anda.*`,
+        bodyHtml: `<h2>Kontak</h2><p>WhatsApp adalah jalur tercepat untuk menghubungi kami.</p><ul><li><strong>WhatsApp</strong>: lihat tombol di halaman ini</li><li><strong>Email</strong>: halo@example.com</li><li><strong>Jam operasional</strong>: Senin–Sabtu, 09.00–17.00 WIB</li></ul><p><em>Ganti teks ini dengan kontak asli toko Anda.</em></p>`,
       },
     ];
     const pageCounts = emptyCounts();

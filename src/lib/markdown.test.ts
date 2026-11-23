@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderMarkdown } from "./markdown";
+import { renderMarkdown, sanitizePageHtml } from "./markdown";
 
 describe("renderMarkdown", () => {
   it("renders basic markdown constructs", () => {
@@ -92,5 +92,69 @@ describe("renderMarkdown", () => {
     expect(html).toContain("<table>");
     expect(html).toContain("<th>a</th>");
     expect(html).toContain("<td>1</td>");
+  });
+});
+
+describe("sanitizePageHtml", () => {
+  it("keeps the constructs a rich text editor produces", () => {
+    const html = sanitizePageHtml(
+      "<h2>Judul</h2><p>Halo <strong>dunia</strong> dan <em>kawan</em>.</p><ul><li>satu</li></ul>",
+    );
+
+    expect(html).toContain("<h2>Judul</h2>");
+    expect(html).toContain("<strong>dunia</strong>");
+    expect(html).toContain("<em>kawan</em>");
+    expect(html).toContain("<li>satu</li>");
+  });
+
+  it("strips a script tag", () => {
+    expect(sanitizePageHtml("<p>aman</p><script>alert(1)</script>")).not.toContain("<script");
+  });
+
+  it("strips an event handler attribute", () => {
+    const html = sanitizePageHtml('<p><img src="x" onerror="alert(1)">teks</p>');
+
+    expect(html).not.toContain("onerror");
+  });
+
+  it("drops a javascript: link but keeps its text", () => {
+    const html = sanitizePageHtml('<p><a href="javascript:alert(1)">klik</a></p>');
+
+    expect(html).not.toContain("javascript:");
+    expect(html).toContain("klik");
+  });
+
+  it("strips an iframe and a form", () => {
+    const html = sanitizePageHtml('<iframe src="https://evil.test"></iframe><form action="/x"><input></form>');
+
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<input");
+  });
+
+  it("strips an inline style attribute so the page keeps one visual language", () => {
+    const html = sanitizePageHtml('<p style="color:red">teks</p>');
+
+    expect(html).not.toContain("style=");
+    expect(html).toContain("teks");
+  });
+
+  it("drops the editor's internal data attributes", () => {
+    const html = sanitizePageHtml('<ul><li data-list-item-id="abc123">satu</li></ul>');
+
+    expect(html).not.toContain("data-list-item-id");
+    expect(html).toContain("satu");
+  });
+
+  it("strips an h1 because the page template already renders one", () => {
+    const html = sanitizePageHtml("<h1>Judul ganda</h1><p>isi</p>");
+
+    expect(html).not.toContain("<h1");
+    expect(html).toContain("Judul ganda");
+  });
+
+  it("returns an empty string for blank input", () => {
+    expect(sanitizePageHtml("")).toBe("");
+    expect(sanitizePageHtml("   \n  ")).toBe("");
   });
 });

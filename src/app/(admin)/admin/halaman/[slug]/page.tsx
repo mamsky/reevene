@@ -29,7 +29,7 @@ export default async function EditPage({ params }: Params) {
   }
 
   const rows = await db
-    .select({ title: pages.title, bodyMarkdown: pages.bodyMarkdown })
+    .select({ title: pages.title, bodyHtml: pages.bodyHtml })
     .from(pages)
     .where(eq(pages.slug, slug))
     .limit(1);
@@ -45,13 +45,13 @@ export default async function EditPage({ params }: Params) {
       <div>
         <h1 className="text-2xl font-semibold text-neutral-900">Halaman {PAGE_TITLES[slug]}</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Isi halaman publik <code className="rounded bg-neutral-200 px-1 py-0.5 text-xs">/{slug}</code>. Mendukung
-          Markdown.
+          Isi halaman publik <code className="rounded bg-neutral-200 px-1 py-0.5 text-xs">/{slug}</code>. Format teks
+          kaya dengan CKEditor.
         </p>
       </div>
 
       <div className="rounded-lg border border-neutral-200 bg-white p-6">
-        <PageEditorForm slug={slug} title={page.title} bodyMarkdown={page.bodyMarkdown} />
+        <PageEditorForm slug={slug} title={page.title} bodyHtml={page.bodyHtml} />
       </div>
     </div>
   );

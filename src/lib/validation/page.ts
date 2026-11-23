@@ -8,7 +8,7 @@ export const pageSchema = z.object({
     .trim()
     .min(1, "Judul halaman wajib diisi")
     .max(120, "Judul halaman maksimal 120 karakter"),
-  bodyMarkdown: z
+  bodyHtml: z
     .string()
     .trim()
     .max(50000, "Isi halaman maksimal 50000 karakter")

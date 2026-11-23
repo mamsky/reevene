@@ -310,7 +310,7 @@ export const pages = mysqlTable(
     /** One of `tentang`, `cara-pesan`, `kontak`. */
     slug: varchar("slug", { length: 120 }).notNull(),
     title: varchar("title", { length: 200 }).notNull(),
-    bodyMarkdown: text("bodyMarkdown").notNull(),
+    bodyHtml: text("bodyHtml").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

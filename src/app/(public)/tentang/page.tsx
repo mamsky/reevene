@@ -3,16 +3,15 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { pages } from "@/lib/db/schema";
-import { fallbackParagraph, stripLeadingHeading, withBrand } from "@/lib/cms-page";
-import { renderMarkdown } from "@/lib/markdown";
-import { META_DESCRIPTION_LENGTH, toPlainText, truncate } from "@/lib/product-jsonld";
+import { fallbackParagraph, withBrand } from "@/lib/cms-page";
+import { META_DESCRIPTION_LENGTH, htmlToPlainText, truncate } from "@/lib/product-jsonld";
 import { getSiteSettings } from "@/lib/settings";
 
 export const revalidate = 60;
 
 const SLUG = "tentang";
 
-type PageRow = { title: string; bodyMarkdown: string };
+type PageRow = { title: string; bodyHtml: string };
 
 /**
  * A missing row must not 500 the route: the admin may simply not have filled
@@ -20,7 +19,7 @@ type PageRow = { title: string; bodyMarkdown: string };
  */
 const loadPage = cache(async (): Promise<PageRow | null> => {
   const [row] = await db
-    .select({ title: pages.title, bodyMarkdown: pages.bodyMarkdown })
+    .select({ title: pages.title, bodyHtml: pages.bodyHtml })
     .from(pages)
     .where(eq(pages.slug, SLUG))
     .limit(1);
@@ -32,7 +31,7 @@ export async function generateMetadata() {
   const [row, settings] = await Promise.all([loadPage(), getSiteSettings()]);
   const brand = settings.brandName || "Reevene";
   const heading = withBrand(row?.title || "Tentang", brand);
-  const description = row ? truncate(toPlainText(row.bodyMarkdown), META_DESCRIPTION_LENGTH) : "";
+  const description = row ? truncate(htmlToPlainText(row.bodyHtml), META_DESCRIPTION_LENGTH) : "";
 
   return {
     // `absolute` bypasses the root layout's `%s · Reevene` template.
@@ -46,8 +45,7 @@ export default async function AboutPage() {
   const [row, settings] = await Promise.all([loadPage(), getSiteSettings()]);
   const brand = settings.brandName || "Reevene";
   const heading = withBrand(row?.title || "Tentang", brand);
-  const body = row ? stripLeadingHeading(row.bodyMarkdown) : "";
-  const html = renderMarkdown(body);
+  const html = row?.bodyHtml ?? "";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
