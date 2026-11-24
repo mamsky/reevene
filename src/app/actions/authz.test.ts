@@ -66,6 +66,26 @@ vi.mock("@/lib/upload", () => ({
   processUpload: vi.fn(),
   UploadError: class UploadError extends Error {},
 }));
+// Importing the real module builds a Better Auth instance (crypto keys, a
+// drizzle adapter, plugin registration) at module scope, which took ~5s on a
+// cold graph and pushed the first account.* case past the default test timeout.
+// No case below reaches these calls: requireAdmin throws first.
+vi.mock("@/lib/auth", () => ({
+  auth: {
+    api: {
+      changePassword: vi.fn(async () => undefined),
+      revokeSessions: vi.fn(async () => undefined),
+      revokeOtherSessions: vi.fn(async () => undefined),
+      setPassword: vi.fn(async () => undefined),
+    },
+    $context: Promise.resolve({
+      internalAdapter: {
+        deleteSessions: vi.fn(async () => undefined),
+        updateUser: vi.fn(async () => undefined),
+      },
+    }),
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -135,6 +155,12 @@ const MUTATIONS: Mutation[] = [
 const GUARD_EXEMPT = new Set(["auth.signOut"]);
 
 describe("server action authorization", () => {
+  // The first case that touches each module pays for its cold Vite transform,
+  // and under a full-suite run that can exceed the 5s default even though the
+  // action itself returns in milliseconds. This bounds import cost, not the
+  // assertion: a missing guard still fails immediately on the DB tripwire.
+  vi.setConfig({ testTimeout: 20000 });
+
   beforeEach(() => {
     dbCalls.length = 0;
   });
