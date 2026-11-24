@@ -703,7 +703,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `build(deploy): add migrate, deploy, and rollback scripts`
   - **Recommended task executor category**: deep-low
 
-- [ ] 43. Harden the host: firewall, SSH, and Docker daemon exposure
+- [x] 43. Harden the host: firewall, SSH, and Docker daemon exposure
   - **What to do**: Create `scripts/harden-host.sh`, idempotent and safe to re-run, that: (1) checks it is running as root and refuses otherwise; (2) installs `ufw` if absent; (3) sets `ufw default deny incoming`, `ufw default allow outgoing`, `ufw allow 22/tcp`, `ufw allow 80/tcp`, `ufw allow 443/tcp`, `ufw --force enable`, and prints the resulting status; (4) writes `/etc/ssh/sshd_config.d/99-hardening.conf` with `PasswordAuthentication no`, `PermitRootLogin prohibit-password`, `KbdInteractiveAuthentication no`, `MaxAuthTries 3`, `ClientAliveInterval 300` — **only after** verifying `/root/.ssh/authorized_keys` exists and is non-empty, and refusing to write it otherwise so the operator cannot lock themselves out; (5) runs `sshd -t` and reloads only on success; (6) installs `unattended-upgrades` for security patches; (7) sets Docker's `iptables` behavior expectation in a comment (compose already publishes only 80/443); (8) prints a verification checklist. Create `docs/HOST-HARDENING.md` documenting the manual prerequisites (create a non-root sudo user, copy the SSH key, test the key login in a second session) and a rollback path.
   - **Must NOT do**: Do not disable SSH password auth before confirming an authorized key exists. Do not change the SSH port in the same run as disabling passwords. Do not install a control panel. Do not open 3306 or 3000. Do not enable HSTS preload anywhere.
   - **Closes**: GAP-15
