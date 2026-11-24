@@ -15,6 +15,12 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+if [ ! -f .env ]; then
+  echo "deploy: .env is missing beside docker-compose.prod.yml" >&2
+  echo "deploy: copy .env.prod.example and fill it in; the app and the migrator both read it" >&2
+  exit 1
+fi
+
 TAG=$(git rev-parse --short HEAD)
 export IMAGE_TAG="$TAG"
 echo "deploy: building reevee:$TAG"

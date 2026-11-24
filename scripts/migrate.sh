@@ -10,6 +10,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+if [ ! -f .env ]; then
+  echo "migrate: .env is missing beside docker-compose.prod.yml" >&2
+  echo "migrate: the app service reads DATABASE_URL from it, so there is nothing to connect to" >&2
+  exit 1
+fi
+
 docker compose -f docker-compose.prod.yml run --rm --no-deps \
   -e NODE_ENV=production \
   app node scripts/migrate.mjs
