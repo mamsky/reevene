@@ -48,6 +48,10 @@ next-env.d.ts
 # pattern also matches src/app/media, silently excluding the route handler.
 /media/
 .omo/evidence/
+# The agent's own session checkpoints. They change on every turn, so tracking
+# them would leave `git status` permanently dirty and make scripts/deploy.sh's
+# clean-tree guard impossible to satisfy.
+.omo/run-continuation/
 test-results/
 playwright-report/
 # Captured TOTP secret for the E2E admin login; must never be committed.
