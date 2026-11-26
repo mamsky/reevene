@@ -10,6 +10,7 @@ development helpers — `npm run dev` and `npm run db:migrate` cover local work.
 | `scripts/deploy.sh` | Build the current commit, migrate, start, verify health. |
 | `scripts/rollback.sh <tag>` | Re-point the stack at a previously built image. |
 | `scripts/create-user.mjs` | Create an admin or staff account (there is no sign-up page). |
+| `scripts/backup.sh` | Dump the database and media volume, verify them, rotate old copies. |
 
 ## migrate.sh
 
@@ -93,6 +94,44 @@ docker compose -f docker-compose.prod.yml run --rm --no-deps \
 ```
 
 The new account signs in at `/admin/login`, then enrols in 2FA on first visit.
+
+## backup.sh
+
+```bash
+bash scripts/backup.sh
+```
+
+Writes one directory per run to `/var/backups/reevee/<UTC timestamp>/`
+containing `db.sql.gz`, `media.tar.gz` and `manifest.txt`, then rotates old
+copies. Configuration is read from `/etc/reevee/backup.env` (mode 600), and
+every value can also be overridden as an environment variable — see the
+`*_DEFAULT` block at the top of the script.
+
+The script is safe to run from cron:
+
+- **Overlapping runs exit early.** A lock is taken before anything is created.
+  `flock` is used when present; otherwise an atomic `mkdir` of
+  `<lock>.d` gives the same guarantee (Git Bash on Windows has no `flock`).
+- **A run either produces a complete backup or nothing.** Everything is written
+  into `<timestamp>.tmp` and renamed into place only after the dump is gzipped
+  and `gunzip -t` passes, so a crash can never leave a directory that looks
+  usable. A `trap` removes the partial tree on any failure path.
+- **The database password never reaches the host process list.** It is read from
+  the `mysql` container's own environment and passed to the client as
+  `MYSQL_PWD`, so it is absent from both the host argv and the container argv.
+- **Rotation never deletes the run that just finished.** It keeps the last 7
+  daily directories, the last 4 Sundays, and the last 12 first-of-months, then
+  removes the remainder.
+
+`manifest.txt` records the stamp, the git SHA of the checkout, the MySQL
+version, the database name, and the row counts for `products`,
+`productImages`, `user`, plus the number of files in the media volume. Restore
+verification compares against these numbers, so they are the contract — see
+`scripts/restore-test.sh`.
+
+Set `RCLONE_REMOTE` to copy each completed directory offsite; when it is unset
+the step is skipped, and when `rclone` is missing the script warns and continues
+rather than failing the backup.
 
 ## First-time setup
 
