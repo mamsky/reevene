@@ -736,7 +736,7 @@ Dependency spine (do not reorder across these edges): T1 → T2 → T3 → T4 �
   - **Commit**: `build(ops): add restore script and automated weekly restore verification`
   - **Recommended task executor category**: deep-high
 
-- [ ] 46. Install the cron schedule and the optional offsite copy hook
+- [x] 46. Install the cron schedule and the optional offsite copy hook
   - **What to do**: Create `scripts/install-cron.sh` that writes `/etc/cron.d/reevee` with: `15 2 * * * root /opt/reevee/scripts/backup.sh >> /var/log/reevee-backup.log 2>&1` and `30 3 * * 0 root /opt/reevee/scripts/restore-test.sh >> /var/log/reevee-restore-test.log 2>&1`, sets mode 644, and validates with `cron` syntax expectations. Add `/etc/logrotate.d/reevee` rotating both logs weekly with 8 rotations. Document the optional offsite step in `docs/RUNBOOK.md`: install `rclone`, `rclone config` with an S3/R2 remote, set `RCLONE_REMOTE` in `/etc/reevee/backup.env`, and note that the backup script copies the completed directory when the variable is set. Add a `scripts/check-backup-freshness.sh` that exits non-zero when the newest backup is older than 26 hours, intended to be wired into an external uptime monitor.
   - **Must NOT do**: Do not put the cron in a user crontab that requires a login shell environment. Do not run the restore test on the same schedule minute as the backup. Do not require offsite to be configured for the plan to be complete (it is documented and optional).
   - **Closes**: GAP-14
