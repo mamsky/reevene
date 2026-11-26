@@ -104,6 +104,8 @@ MEDIA_FILES="$(MSYS_NO_PATHCONV=1 docker run --rm -v "$MEDIA_VOLUME:/data:ro" al
   printf 'products=%s\n' "$(count_rows products)"
   printf 'productImages=%s\n' "$(count_rows productImages)"
   printf 'user=%s\n' "$(count_rows user)"
+  printf 'siteSettings=%s\n' "$(count_rows siteSettings)"
+  printf 'pages=%s\n' "$(count_rows pages)"
   printf 'media_files=%s\n' "$MEDIA_FILES"
 } > "$WORK/manifest.txt"
 

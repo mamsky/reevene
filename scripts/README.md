@@ -11,6 +11,9 @@ development helpers — `npm run dev` and `npm run db:migrate` cover local work.
 | `scripts/rollback.sh <tag>` | Re-point the stack at a previously built image. |
 | `scripts/create-user.mjs` | Create an admin or staff account (there is no sign-up page). |
 | `scripts/backup.sh` | Dump the database and media volume, verify them, rotate old copies. |
+| `scripts/restore.sh <dir> --yes` | Load a backup into a scratch database and print its row counts. |
+| `scripts/restore-test.sh` | Prove the newest backup restores, in a throwaway container. |
+| `scripts/restore-prod.sh <dir> --yes` | Real recovery: replace the live database and media volume. |
 
 ## migrate.sh
 
@@ -125,13 +128,62 @@ The script is safe to run from cron:
 
 `manifest.txt` records the stamp, the git SHA of the checkout, the MySQL
 version, the database name, and the row counts for `products`,
-`productImages`, `user`, plus the number of files in the media volume. Restore
-verification compares against these numbers, so they are the contract — see
-`scripts/restore-test.sh`.
+`productImages`, `user`, `siteSettings`, `pages`, plus the number of files in
+the media volume. Restore verification compares against these numbers, so they
+are the contract — see `scripts/restore-test.sh`.
 
 Set `RCLONE_REMOTE` to copy each completed directory offsite; when it is unset
 the step is skipped, and when `rclone` is missing the script warns and continues
 rather than failing the backup.
+
+## restore.sh
+
+```bash
+bash scripts/restore.sh /var/backups/reevee/20260101T021500Z --yes
+```
+
+Loads a backup into a **scratch** database (`reevee_restore_verify`) so an
+operator can inspect the contents. It refuses outright to target the live
+database name, and refuses to run without `--yes`. Media is unpacked into a
+temporary directory only — the real volume is not touched. Every row count and
+the media file count are compared with `manifest.txt`, and the script exits
+non-zero when any of them disagree.
+
+## restore-test.sh
+
+```bash
+bash scripts/restore-test.sh                  # newest backup under BACKUP_ROOT
+BACKUP_DIR=/var/backups/reevee/<stamp> bash scripts/restore-test.sh
+```
+
+The weekly automated proof. It starts a disposable `mysql:8.4` container on a
+temporary Docker network with a random root password, waits for the server to
+accept TCP connections, creates a scratch database, pipes `db.sql.gz` into it,
+and asserts the row counts for `products`, `productImages`, `user`,
+`siteSettings`, and `pages` match the manifest. It then untars `media.tar.gz`
+into a temporary directory and compares the file count.
+
+The live database is never a target and never has to be reachable — the whole
+run happens inside the throwaway container. A `trap` removes the container, the
+network, and the temp directory on **both** the pass and the fail path, so a
+failed run leaves nothing running. It prints `RESTORE TEST PASSED` or
+`RESTORE TEST FAILED` and exits accordingly.
+
+## restore-prod.sh
+
+```bash
+bash scripts/restore-prod.sh /var/backups/reevee/20260101T021500Z --yes
+```
+
+The real recovery path, and the only script allowed to stop the app. It stops
+`app`, drops and recreates the database, loads the dump, replaces the contents
+of the media volume, runs migrations, starts `app`, and polls `/api/health` for
+up to 60 seconds. On a health failure it prints the last 100 log lines and
+exits non-zero without pretending the restore worked.
+
+Migrations are a redundant safety net here — the dump already carries the
+schema — so a migration failure logs a warning and lets the health check decide,
+rather than leaving the site down after an otherwise successful restore.
 
 ## First-time setup
 
