@@ -27,9 +27,7 @@ function Brand({ settings }: { settings: SiteSettings }) {
         <img
           src={mediaUrl(settings.logoKey)}
           alt=""
-          className="h-8 w-8 rounded object-cover"
-          width={32}
-          height={32}
+          className="h-9 w-auto max-w-[9rem] object-contain"
         />
       ) : null}
       <span className="text-base">{settings.brandName}</span>
