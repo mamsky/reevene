@@ -14,6 +14,8 @@ development helpers — `npm run dev` and `npm run db:migrate` cover local work.
 | `scripts/restore.sh <dir> --yes` | Load a backup into a scratch database and print its row counts. |
 | `scripts/restore-test.sh` | Prove the newest backup restores, in a throwaway container. |
 | `scripts/restore-prod.sh <dir> --yes` | Real recovery: replace the live database and media volume. |
+| `scripts/install-cron.sh` | Install the nightly backup and weekly restore drill into `/etc/cron.d`. |
+| `scripts/check-backup-freshness.sh` | Exit non-zero when the newest backup is older than 26 hours. |
 
 ## migrate.sh
 
@@ -184,6 +186,49 @@ exits non-zero without pretending the restore worked.
 Migrations are a redundant safety net here — the dump already carries the
 schema — so a migration failure logs a warning and lets the health check decide,
 rather than leaving the site down after an otherwise successful restore.
+
+## install-cron.sh
+
+```bash
+sudo bash scripts/install-cron.sh
+```
+
+Writes `/etc/cron.d/reevee` (mode `644`, two lines) and
+`/etc/logrotate.d/reevee` (weekly, 8 rotations, compressed), then validates
+both before exiting:
+
+```
+15 2 * * * root /opt/reevee/scripts/backup.sh >> /var/log/reevee-backup.log 2>&1
+30 3 * * 0 root /opt/reevee/scripts/restore-test.sh >> /var/log/reevee-restore-test.log 2>&1
+```
+
+Both files are written to a temp name and `mv`d into place, so a failure part
+way through cannot leave a half-written cron file that cron would skip. The
+script refuses to write when a target script is missing or not executable, and
+it re-reads the generated file to confirm it holds exactly two lines that each
+start with five schedule fields, the user `root`, and an absolute path.
+
+The restore drill runs at 03:30 Sunday, 25 hours after Saturday's 02:15
+backup, so it always verifies the newest backup instead of racing it.
+
+`/etc/cron.d` is used rather than a user crontab because entries there carry
+their own user field and cron reads them with a fixed minimal environment — no
+login shell required. That also means `docker` must be on cron's default
+`PATH` (`/usr/bin:/bin`); the script warns when it is not, because a scheduled
+backup that cannot find `docker` fails silently every night.
+
+## check-backup-freshness.sh
+
+```bash
+bash scripts/check-backup-freshness.sh
+BACKUP_ROOT=/var/backups/reevee MAX_AGE_HOURS=26 bash scripts/check-backup-freshness.sh
+```
+
+Exit `0` when the newest backup directory is under `MAX_AGE_HOURS` (default 26)
+old and contains a non-empty `db.sql.gz`; exit `1` when it is older, missing, or
+empty; exit `2` when `MAX_AGE_HOURS` is not a whole number. The 26-hour limit
+absorbs a late nightly run without paging. Intended to be wired into an
+external uptime monitor — see `docs/RUNBOOK.md`.
 
 ## First-time setup
 
