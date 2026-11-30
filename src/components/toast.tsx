@@ -24,14 +24,10 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const NOOP_TOAST: ToastContextValue = { success: () => {}, error: () => {} };
+
 export function useToast(): ToastContextValue {
-  const context = useContext(ToastContext);
-
-  if (!context) {
-    throw new Error("useToast must be used inside a ToastProvider");
-  }
-
-  return context;
+  return useContext(ToastContext) ?? NOOP_TOAST;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {

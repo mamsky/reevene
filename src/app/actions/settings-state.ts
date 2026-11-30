@@ -14,6 +14,7 @@ export type SettingsFieldKey =
   | "mapsEmbedUrl"
   | "email"
   | "phoneDisplay"
+  | "openingHours"
   | "seoTitle"
   | "seoDescription";
 
@@ -35,32 +36,13 @@ export type LogoActionState =
 
 export const IDLE_LOGO_STATE: LogoActionState = { status: "idle" };
 
-export const WA_PLACEHOLDERS = [
-  "{brand}",
-  "{product}",
-  "{size}",
-  "{qty}",
-  "{price}",
-  "{url}",
-  "{stock}",
-] as const;
+const WA_SAMPLE_ITEMS = "1. Kaos Katun Hitam\n   Ukuran: M\n   2 x Rp 125.000";
 
-export const WA_SAMPLE_VALUES: Record<(typeof WA_PLACEHOLDERS)[number], string> = {
-  "{brand}": "Reevene",
-  "{product}": "Kaos Katun Hitam",
-  "{size}": "M",
-  "{qty}": "2",
-  "{price}": "Rp 125.000",
-  "{url}": "https://contoh.toko/produk/kaos-katun-hitam",
-  "{stock}": "24",
-};
-
-/** Substitutes the known placeholders and leaves unknown braces untouched. */
+/** Fill the template with sample values so the admin sees the real shape. */
 export function renderWaPreview(template: string, brandName: string): string {
-  let out = template.replaceAll("{brand}", brandName.trim() || WA_SAMPLE_VALUES["{brand}"]);
-  for (const token of WA_PLACEHOLDERS) {
-    if (token === "{brand}") continue;
-    out = out.replaceAll(token, WA_SAMPLE_VALUES[token]);
-  }
-  return out;
+  return template
+    .replaceAll("{brand}", brandName.trim() || "Reevene")
+    .replaceAll("{items}", WA_SAMPLE_ITEMS)
+    .replaceAll("{subtotal}", "Rp 250.000")
+    .replace(/\{[a-zA-Z0-9_-]*\}/g, "");
 }

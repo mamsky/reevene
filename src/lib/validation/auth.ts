@@ -32,28 +32,3 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
-
-export const currentPasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Kata sandi saat ini wajib diisi"),
-});
-
-export type CurrentPasswordInput = z.infer<typeof currentPasswordSchema>;
-
-export const totpSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "Kode harus 6 digit angka"),
-});
-
-export type TotpInput = z.infer<typeof totpSchema>;
-
-export const backupCodeSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(1, "Kode cadangan wajib diisi")
-    .max(64, "Kode cadangan tidak valid"),
-});
-
-export type BackupCodeInput = z.infer<typeof backupCodeSchema>;

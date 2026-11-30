@@ -161,16 +161,16 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-neutral-500">
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-brand-ink-soft/80">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
-            <Link href="/" className="hover:text-neutral-900 hover:underline">
+            <Link href="/" className="hover:text-brand-ink hover:underline">
               Beranda
             </Link>
           </li>
           <li aria-hidden="true">/</li>
           <li>
-            <Link href="/produk" className="hover:text-neutral-900 hover:underline">
+            <Link href="/produk" className="hover:text-brand-ink hover:underline">
               Produk
             </Link>
           </li>
@@ -180,7 +180,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
               <li>
                 <Link
                   href={`/produk?kategori=${category.slug}`}
-                  className="hover:text-neutral-900 hover:underline"
+                  className="hover:text-brand-ink hover:underline"
                 >
                   {category.name}
                 </Link>
@@ -188,7 +188,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
             </>
           ) : null}
           <li aria-hidden="true">/</li>
-          <li className="truncate text-neutral-900">{product.name}</li>
+          <li className="truncate text-brand-ink">{product.name}</li>
         </ol>
       </nav>
 
@@ -197,14 +197,14 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
         <div className="space-y-5">
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-ink">
               {product.name}
             </h1>
-            <p className="text-2xl font-semibold text-neutral-900">{formatRupiah(product.price)}</p>
+            <p className="text-2xl font-semibold text-brand-ink">{formatRupiah(product.price)}</p>
             <p
               data-testid={soldOut ? "stock-badge-out" : "stock-badge-in"}
               className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
-                soldOut ? "bg-neutral-200 text-neutral-600" : "bg-emerald-50 text-emerald-700"
+                soldOut ? "bg-brand-sand text-brand-ink-soft" : "bg-brand-mint/25 text-brand-orange-dark"
               }`}
             >
               {soldOut ? "Stok habis" : `Tersedia · ${totalStock} unit`}
@@ -217,21 +217,20 @@ export default async function ProductDetailPage({ params }: PageProps) {
             price={product.price}
             sizes={sizes}
             fallbackStock={product.stock}
-            appUrl={env.APP_URL}
             brandName={settings.brandName}
             waNumber={settings.waNumber}
             waMessageTemplate={settings.waMessageTemplate}
           />
 
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-brand-ink-soft/80">
             Pesanan diteruskan ke WhatsApp. Tidak ada pembayaran di situs ini.
           </p>
 
           {product.description.trim() ? (
-            <section aria-labelledby="deskripsi-heading" className="border-t border-neutral-200 pt-5">
+            <section aria-labelledby="deskripsi-heading" className="border-t border-brand-gold/40 pt-5">
               <h2
                 id="deskripsi-heading"
-                className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500"
+                className="mb-3 text-sm font-semibold uppercase tracking-wide text-brand-ink-soft/80"
               >
                 Deskripsi
               </h2>
@@ -247,7 +246,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
       {related.length > 0 ? (
         <section aria-labelledby="terkait-heading" className="mt-14">
-          <h2 id="terkait-heading" className="mb-4 text-lg font-semibold tracking-tight text-neutral-900">
+          <h2 id="terkait-heading" className="mb-4 text-lg font-semibold tracking-tight text-brand-ink">
             Produk terkait
           </h2>
           <div

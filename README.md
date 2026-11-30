@@ -58,7 +58,6 @@ Semua tabel memakai `utf8mb4` / `utf8mb4_0900_ai_ci`. Drizzle 0.45 belum punya o
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run test` | Unit test (Vitest) |
-| `npm run test:integration` | Test integrasi dengan database |
 | `npm run test:e2e` | Test end-to-end (Playwright) |
 | `npm run build` | Build production |
 

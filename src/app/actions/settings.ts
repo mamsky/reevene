@@ -24,6 +24,7 @@ const FIELD_KEYS: SettingsFieldKey[] = [
   "mapsEmbedUrl",
   "email",
   "phoneDisplay",
+  "openingHours",
   "seoTitle",
   "seoDescription",
 ];
@@ -48,6 +49,7 @@ function revalidatePublicSurfaces(): void {
   revalidatePath("/tentang");
   revalidatePath("/cara-pesan");
   revalidatePath("/produk");
+  revalidatePath("/produk/[slug]", "page");
   revalidatePath("/keranjang");
   revalidatePath("/admin/pengaturan");
 }
@@ -74,6 +76,7 @@ export async function updateSiteSettings(
     mapsEmbedUrl: formData.get("mapsEmbedUrl") ?? "",
     email: formData.get("email") ?? "",
     phoneDisplay: formData.get("phoneDisplay") ?? "",
+    openingHours: formData.get("openingHours") ?? "",
     seoTitle: formData.get("seoTitle") ?? "",
     seoDescription: formData.get("seoDescription") ?? "",
   });
@@ -113,6 +116,7 @@ export async function updateSiteSettings(
           mapsEmbedUrl: before[0].mapsEmbedUrl,
           email: before[0].email,
           phoneDisplay: before[0].phoneDisplay,
+          openingHours: before[0].openingHours,
           seoTitle: before[0].seoTitle,
           seoDescription: before[0].seoDescription,
         }
@@ -126,6 +130,7 @@ export async function updateSiteSettings(
       mapsEmbedUrl: parsed.data.mapsEmbedUrl,
       email: parsed.data.email,
       phoneDisplay: parsed.data.phoneDisplay,
+      openingHours: parsed.data.openingHours,
       seoTitle: parsed.data.seoTitle,
       seoDescription: parsed.data.seoDescription,
     },

@@ -13,13 +13,13 @@ export function CartLink() {
       href="/keranjang"
       aria-label={label}
       data-testid="cart-link"
-      className="relative flex h-10 items-center gap-1.5 rounded-full border border-neutral-300 px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+      className="relative flex h-10 items-center gap-1.5 rounded-full border border-brand-gold/60 px-3 text-sm font-medium text-brand-ink-soft hover:bg-brand-sand"
     >
       <span aria-hidden="true">Keranjang</span>
       {count > 0 ? (
         <span
           data-testid="cart-count"
-          className="min-w-5 rounded-full bg-emerald-600 px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
+          className="min-w-5 rounded-full bg-brand-orange px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
         >
           {count}
         </span>

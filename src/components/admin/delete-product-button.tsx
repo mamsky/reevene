@@ -5,7 +5,15 @@ import { useActionState } from "react";
 import { deleteProduct } from "@/app/actions/products";
 import { IDLE_TRASH_STATE } from "@/app/actions/product-state";
 
-export function DeleteProductButton({ id, name }: { id: string; name: string }) {
+export function DeleteProductButton({
+  id,
+  slug,
+  name,
+}: {
+  id: string;
+  slug: string;
+  name: string;
+}) {
   const [state, formAction, pending] = useActionState(deleteProduct, IDLE_TRASH_STATE);
 
   return (
@@ -20,7 +28,7 @@ export function DeleteProductButton({ id, name }: { id: string; name: string }) 
           }
         }}
         aria-label={`Hapus ${name}`}
-        data-testid={`delete-product-${id}`}
+        data-testid={`delete-product-${slug}`}
         className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
       >
         {pending ? "…" : "Hapus"}

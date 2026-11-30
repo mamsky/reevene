@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useCart } from "@/components/cart-provider";
 import { SizePickerDialog } from "@/components/size-picker-dialog";
+import { useToast } from "@/components/toast";
 import { cartKey } from "@/lib/cart";
 import { resolveSizeOptions, type SizeOption } from "@/lib/size-options";
 
@@ -26,6 +27,7 @@ export function CardPurchase({
   className = "",
 }: CardPurchaseProps) {
   const { add, items } = useCart();
+  const toast = useToast();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const options = resolveSizeOptions(sizes, fallbackStock);
@@ -70,6 +72,7 @@ export function CardPurchase({
             return;
           }
           add({ slug, name, size: onlyOption.size, price, stock: onlyOption.stock });
+          toast.success(`${name} masuk ke keranjang.`);
         }}
         className={`inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${
           atCeiling
@@ -90,6 +93,7 @@ export function CardPurchase({
           const chosen = options.find((option) => option.size === size);
           if (!chosen) return;
           add({ slug, name, size: chosen.size, price, stock: chosen.stock });
+          toast.success(`${name} (${chosen.size}) masuk ke keranjang.`);
           setPickerOpen(false);
         }}
         onClose={() => setPickerOpen(false)}

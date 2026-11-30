@@ -3,10 +3,10 @@
 import { useActionState, useState } from "react";
 
 import { updateSiteSettings, uploadLogo } from "@/app/actions/settings";
+import { compressFileInput } from "@/lib/compress-image";
 import {
   IDLE_LOGO_STATE,
   IDLE_SETTINGS_STATE,
-  WA_PLACEHOLDERS,
   renderWaPreview,
   type SettingsActionState,
   type SettingsFieldKey,
@@ -92,7 +92,10 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
 
       <section className="rounded-lg border border-neutral-200 bg-white p-5">
         <h2 className="text-base font-semibold text-neutral-900">WhatsApp</h2>
-        <div className="mt-4 space-y-4">
+        <p className={hintClass}>
+          Nomor tujuan dan pesan otomatis yang dibuka pembeli saat menekan tombol WhatsApp.
+        </p>
+        <div className="mt-4 space-y-5">
           <div>
             <label htmlFor="waNumber" className={labelClass}>
               Nomor WhatsApp
@@ -107,11 +110,10 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
               inputMode="numeric"
               className={inputClass}
             />
-            <p className={hintClass}>
-              Format internasional tanpa tanda +, contoh 6281234567890
-            </p>
+            <p className={hintClass}>Format internasional tanpa +, contoh 6281234567890</p>
             <FieldError state={state} field="waNumber" />
           </div>
+
           <div>
             <label htmlFor="waMessageTemplate" className={labelClass}>
               Template pesan
@@ -124,20 +126,15 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
               maxLength={1000}
               value={template}
               onChange={(event) => setTemplate(event.target.value)}
-              placeholder="Halo {brand}, saya mau pesan *{product}*"
               className={`${inputClass} font-mono text-xs`}
             />
             <p className={hintClass}>
-              Placeholder tersedia:{" "}
-              {WA_PLACEHOLDERS.map((token) => (
-                <code key={token} className="mr-1 rounded bg-neutral-100 px-1 py-0.5 font-mono">
-                  {token}
-                </code>
-              ))}
+              Wajib <code className="font-mono">{"{items}"}</code> (daftar produk, otomatis). Opsional{" "}
+              <code className="font-mono">{"{brand}"}</code>, <code className="font-mono">{"{subtotal}"}</code>.
             </p>
             <FieldError state={state} field="waMessageTemplate" />
-            <div className="mt-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-              <p className="text-xs font-medium text-neutral-600">Pratinjau pesan</p>
+            <div className="mt-2 rounded-md bg-neutral-50 p-2">
+              <p className="text-xs text-neutral-500">Contoh hasil</p>
               <pre
                 data-testid="wa-preview"
                 className="mt-1 whitespace-pre-wrap break-words font-mono text-xs text-neutral-800"
@@ -180,8 +177,10 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
               className={inputClass}
             />
             <p className={hintClass}>
-              Buka Google Maps, pilih Bagikan → Sematkan peta, lalu salin hanya nilai{" "}
-              <code className="font-mono">src</code> dari iframe ke kolom ini.
+              Buka Google Maps, pilih Bagikan → Sematkan peta, lalu tempel seluruh kode{" "}
+              <code className="font-mono">&lt;iframe&gt;</code> atau hanya nilai{" "}
+              <code className="font-mono">src</code>-nya ke kolom ini. Tautan dari address bar
+              (…/maps/place/…) tidak bisa disematkan dan akan ditolak.
             </p>
             <FieldError state={state} field="mapsEmbedUrl" />
           </div>
@@ -215,6 +214,20 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
               />
               <FieldError state={state} field="phoneDisplay" />
             </div>
+          </div>
+          <div>
+            <label htmlFor="openingHours" className={labelClass}>
+              Jam operasional <span className="font-normal text-neutral-500">(opsional)</span>
+            </label>
+            <input
+              id="openingHours"
+              name="openingHours"
+              maxLength={120}
+              defaultValue={settings.openingHours ?? ""}
+              placeholder="Senin–Sabtu, 09.00–17.00 WIB"
+              className={inputClass}
+            />
+            <FieldError state={state} field="openingHours" />
           </div>
         </div>
       </section>
@@ -291,6 +304,7 @@ export function LogoUploadForm({ currentKey }: { currentKey: string | null }) {
         name="logo"
         accept="image/jpeg,image/png,image/webp"
         data-testid="logo-input"
+        onChange={(event) => void compressFileInput(event.currentTarget)}
         className="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
       />
       <button

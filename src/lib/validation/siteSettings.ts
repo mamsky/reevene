@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isSafeMapsEmbedUrl, normalizeMapsEmbedInput } from "@/lib/contact";
+
 export const WA_NUMBER_PATTERN = /^[1-9]\d{7,14}$/;
 
 export const siteSettingsSchema = z.object({
@@ -29,23 +31,28 @@ export const siteSettingsSchema = z.object({
     .trim()
     .min(1, "Template pesan wajib diisi")
     .max(1000, "Template pesan maksimal 1000 karakter")
-    .refine((value) => value.includes("{product}"), "Template pesan harus memuat {product}"),
+    .refine((value) => value.includes("{items}"), "Template pesan harus memuat {items}"),
   addressLine: z
     .string()
     .trim()
     .max(300, "Alamat maksimal 300 karakter")
     .default(""),
-  mapsEmbedUrl: z
-    .string()
-    .trim()
-    .max(1000, "URL peta maksimal 1000 karakter")
-    .refine(
-      (value) => value === "" || /^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(value),
-      "URL peta harus berupa tautan Google Maps",
-    )
-    .transform((value) => (value === "" ? null : value))
-    .nullable()
-    .default(null),
+  mapsEmbedUrl: z.preprocess(
+    (value) => normalizeMapsEmbedInput(String(value ?? "")),
+    z
+      .string()
+      .trim()
+      .max(1000, "URL peta maksimal 1000 karakter")
+      // Same guard the kontak page uses before rendering the iframe, so a URL
+      // that would silently drop the map can never be saved.
+      .refine(
+        (value) => value === "" || isSafeMapsEmbedUrl(value),
+        "URL peta harus tautan sematan Google Maps (…/maps/embed?pb=… atau …/maps?q=…&output=embed)",
+      )
+      .transform((value) => (value === "" ? null : value))
+      .nullable()
+      .default(null),
+  ),
   email: z
     .union([z.literal(""), z.email("Email tidak valid")])
     .transform((value) => (value === "" ? null : value))
@@ -55,6 +62,13 @@ export const siteSettingsSchema = z.object({
     .string()
     .trim()
     .max(40, "Nomor telepon maksimal 40 karakter")
+    .transform((value) => (value === "" ? null : value))
+    .nullable()
+    .default(null),
+  openingHours: z
+    .string()
+    .trim()
+    .max(120, "Jam operasional maksimal 120 karakter")
     .transform((value) => (value === "" ? null : value))
     .nullable()
     .default(null),

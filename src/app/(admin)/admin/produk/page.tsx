@@ -293,7 +293,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                       >
                         Ubah
                       </button>
-                      <DeleteProductButton id={row.id} name={row.name} />
+                      <DeleteProductButton id={row.id} slug={row.slug} name={row.name} />
                     </div>
                     <p className="mt-1 text-[11px] text-neutral-400">
                       {formatDateTimeId(row.updatedAt)}

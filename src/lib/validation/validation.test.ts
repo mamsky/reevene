@@ -6,7 +6,12 @@ import { pageSchema } from "@/lib/validation/page";
 import { orderStepSchema } from "@/lib/validation/orderStep";
 import { socialLinkSchema } from "@/lib/validation/socialLink";
 import { siteSettingsSchema } from "@/lib/validation/siteSettings";
-import { changePasswordSchema, signInSchema, totpSchema } from "@/lib/validation/auth";
+import { changePasswordSchema, signInSchema } from "@/lib/validation/auth";
+import {
+  DEFAULT_RESET_PASSWORD,
+  createUserSchema,
+  updateUserSchema,
+} from "@/lib/validation/user";
 
 const validProduct = {
   name: "Kaos Polos",
@@ -165,7 +170,7 @@ describe("siteSettingsSchema", () => {
   const valid = {
     brandName: "Reevene",
     waNumber: "628123456789",
-    waMessageTemplate: "Halo {brand}, saya mau pesan *{product}*",
+    waMessageTemplate: "Halo {brand}, pesanan saya:\n\n{items}\n\nSubtotal: {subtotal}",
   };
 
   it("accepts valid settings", () => {
@@ -180,7 +185,7 @@ describe("siteSettingsSchema", () => {
     expect(siteSettingsSchema.safeParse({ ...valid, waNumber: "+628123456789" }).success).toBe(false);
   });
 
-  it("rejects a template without {product}", () => {
+  it("rejects a template without {items}", () => {
     expect(siteSettingsSchema.safeParse({ ...valid, waMessageTemplate: "Halo {brand}" }).success).toBe(
       false,
     );
@@ -188,7 +193,7 @@ describe("siteSettingsSchema", () => {
 
   it("rejects a template over 1000 characters", () => {
     expect(
-      siteSettingsSchema.safeParse({ ...valid, waMessageTemplate: `{product}${"a".repeat(1000)}` })
+      siteSettingsSchema.safeParse({ ...valid, waMessageTemplate: `{items}${"a".repeat(1000)}` })
         .success,
     ).toBe(false);
   });
@@ -202,6 +207,17 @@ describe("siteSettingsSchema", () => {
     expect(siteSettingsSchema.safeParse({ ...valid, mapsEmbedUrl: "https://evil.test/x" }).success).toBe(
       false,
     );
+  });
+
+  it("accepts a whole pasted iframe tag and keeps only its src", () => {
+    const parsed = siteSettingsSchema.safeParse({
+      ...valid,
+      mapsEmbedUrl:
+        '<iframe src="https://www.google.com/maps/embed?pb=abc" width="600" height="450" style="border:0;" loading="lazy"></iframe>',
+    });
+
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.mapsEmbedUrl).toBe("https://www.google.com/maps/embed?pb=abc");
   });
 });
 
@@ -250,13 +266,30 @@ describe("auth schemas", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects a TOTP code that is not 6 digits", () => {
-    expect(totpSchema.safeParse({ code: "12345" }).success).toBe(false);
-    expect(totpSchema.safeParse({ code: "1234567" }).success).toBe(false);
-    expect(totpSchema.safeParse({ code: "abcdef" }).success).toBe(false);
+});
+
+describe("user schemas", () => {
+  it("accepts an admin account without a role field", () => {
+    const result = createUserSchema.safeParse({
+      name: "Siti Rahma",
+      email: "siti@reevene.id",
+      password: "password12345",
+    });
+
+    expect(result.success).toBe(true);
   });
 
-  it("accepts a 6-digit TOTP code", () => {
-    expect(totpSchema.safeParse({ code: "123456" }).success).toBe(true);
+  it("rejects an update with an empty account id", () => {
+    const result = updateUserSchema.safeParse({
+      userId: "",
+      name: "Siti Rahma",
+      email: "siti@reevene.id",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("keeps the reset password above the 12 character minimum", () => {
+    expect(DEFAULT_RESET_PASSWORD.length).toBeGreaterThanOrEqual(12);
   });
 });

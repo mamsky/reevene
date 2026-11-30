@@ -22,22 +22,20 @@ export function siteWhatsAppHref(settings: SiteSettings): string {
 function Brand({ settings }: { settings: SiteSettings }) {
   return (
     <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-      {settings.logoKey ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={mediaUrl(settings.logoKey)}
-          alt=""
-          className="h-9 w-auto max-w-[9rem] object-contain"
-        />
-      ) : null}
-      <span className="text-base">{settings.brandName}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={settings.logoKey ? mediaUrl(settings.logoKey) : "/logo.png"}
+        alt=""
+        className="h-10 w-auto max-w-[9rem] object-contain"
+      />
+      <span className="text-base text-brand-ink">{settings.brandName}</span>
     </Link>
   );
 }
 
 export function PublicHeader({ settings }: { settings: SiteSettings }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-brand-gold/40 bg-brand-cream/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
         <Brand settings={settings} />
 
@@ -47,7 +45,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="rounded px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900"
+                  className="rounded px-3 py-2 text-sm font-medium text-brand-ink-soft transition hover:bg-brand-sand hover:text-brand-ink"
                 >
                   {item.label}
                 </Link>
@@ -64,7 +62,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             target="_blank"
             rel="noopener noreferrer"
             data-testid="header-wa-link"
-            className="hidden rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:inline-block"
+            className="hidden rounded-full bg-brand-orange px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-orange-dark sm:inline-block"
           >
             Pesan via WA
           </a>
@@ -74,7 +72,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             <summary
               aria-label="Buka menu navigasi"
               data-testid="nav-toggle"
-              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded border border-neutral-300 text-neutral-700 [&::-webkit-details-marker]:hidden"
+              className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded border border-brand-gold/60 text-brand-ink [&::-webkit-details-marker]:hidden"
             >
               <span aria-hidden="true" className="text-lg leading-none">
                 ☰
@@ -82,14 +80,14 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             </summary>
             <nav
               aria-label="Navigasi seluler"
-              className="absolute left-0 right-0 top-16 border-b border-neutral-200 bg-white p-4 shadow-sm"
+              className="absolute left-0 right-0 top-16 border-b border-brand-gold/40 bg-brand-cream p-4 shadow-sm"
             >
               <ul className="flex flex-col gap-1">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="block rounded px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+                      className="block rounded px-3 py-2 text-sm font-medium text-brand-ink-soft hover:bg-brand-sand"
                     >
                       {item.label}
                     </Link>
@@ -100,7 +98,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                 href={siteWhatsAppHref(settings)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 block rounded-full bg-emerald-600 px-4 py-2 text-center text-sm font-semibold text-white"
+                className="mt-3 block rounded-full bg-brand-orange px-4 py-2 text-center text-sm font-semibold text-white"
               >
                 Pesan via WA
               </a>

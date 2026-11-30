@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated and agent-scratch output, all gitignored — never app code.
+    "coverage/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".playwright-mcp/**",
+    ".omo/**",
   ]),
 ]);
 

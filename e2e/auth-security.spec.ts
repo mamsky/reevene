@@ -121,26 +121,6 @@ test.describe("sign-in throttling", () => {
   });
 });
 
-test.describe("two-factor throttling", () => {
-  test("six wrong TOTP codes end in 429", async () => {
-    const ip = ipFor("wrong-totp");
-    await clearBuckets([ip]);
-    const statuses: number[] = [];
-
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      const result = await postJson(
-        "/two-factor/verify-totp",
-        { code: String(attempt).padStart(6, "0") },
-        ip,
-      );
-      statuses.push(result.status);
-    }
-
-    expect(statuses[5]).toBe(429);
-    expect(statuses.slice(0, 5).every((status) => status >= 400 && status < 429)).toBe(true);
-  });
-});
-
 test.describe("sign-up is closed", () => {
   test("the public sign-up endpoint refuses new accounts", async () => {
     const ip = ipFor("sign-up");
@@ -195,6 +175,13 @@ test.describe("forged session", () => {
   });
 });
 
+/**
+ * Precondition: a plain (role `user`) account must exist. The suite cannot mint
+ * one — creating users requires a super_admin session, which is the very thing
+ * this test must not hold. Provision it once per database:
+ *   npx tsx --conditions=react-server scripts/create-user.mjs \
+ *     plainuser@reevene.local plainuserpass123 "Plain User" user
+ */
 test.describe("non-admin account", () => {
   test("a signed-in non-admin is sent to the 403 page, not the dashboard", async ({ page }) => {
     const response = await page.goto(`${BASE}/admin/login`, { waitUntil: "domcontentloaded" });

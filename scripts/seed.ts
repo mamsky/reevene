@@ -34,10 +34,12 @@ const DEFAULT_WA_NUMBER = "628000000000";
 /** Exact template required by the plan; the `{product}` token is mandatory. */
 const WA_MESSAGE_TEMPLATE = `Halo {brand}, saya mau pesan:
 
-*{product}*
-Ukuran: {size}
-Jumlah: {qty}
-Harga: {price}`;
+{items}
+
+Subtotal: {subtotal}
+
+Apakah stoknya masih tersedia?
+Terima kasih.`;
 
 /**
  * `orderSteps` and `socialLinks` have no natural unique key (a shop may repeat a
@@ -113,7 +115,12 @@ function requireSeedAdmin(): { email: string; password: string; name: string } {
 }
 
 /**
- * Creates the first admin, or leaves an existing one alone.
+ * Creates the first account, or leaves an existing one alone.
+ *
+ * The bootstrap account is `super_admin`, not `admin`: account management is
+ * gated behind `requireSuperAdmin`, and no other code path can promote an
+ * account. Seeding a plain `admin` would leave `/admin/pengguna` unreachable on
+ * a fresh install.
  *
  * `emailAndPassword.disableSignUp: true` blocks `signUpEmail`, so this has to go
  * through the admin plugin's `createUser`. Returns "created" only when a new row
@@ -133,7 +140,7 @@ async function seedAdmin(): Promise<"created" | "skipped"> {
   }
 
   await auth.api.createUser({
-    body: { email, password, name, role: "admin" },
+    body: { email, password, name, role: "super_admin" },
   });
   return "created";
 }
@@ -173,6 +180,7 @@ async function main(): Promise<void> {
               "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.521260322283!2d106.8195613!3d-6.1947411!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNsKwMTEnNDEuMSJTIDEwNsKwNDknMTAuNCJF!5e0!3m2!1sid!2sid!4v1700000000000",
             email: "halo@example.com",
             phoneDisplay: "+62 812-3456-7890",
+            openingHours: "Senin–Sabtu, 09.00–17.00 WIB",
             seoTitle: `${brandName} — Katalog Produk`,
             seoDescription: `Katalog produk ${brandName}. Pilih produk, lalu pesan langsung lewat WhatsApp.`,
           })

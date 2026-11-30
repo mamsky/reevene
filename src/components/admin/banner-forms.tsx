@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import { createBanner, deleteBanner, reorderBanners, updateBanner } from "@/app/actions/banners";
 import { IDLE_CONTENT_STATE, type ContentActionState, type ContentFieldKey } from "@/app/actions/content-state";
+import { compressFileInput } from "@/lib/compress-image";
 
 const inputClass =
   "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
@@ -111,6 +112,7 @@ export function BannerForm({ banner }: { banner?: BannerRow }) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           data-testid="banner-image-input"
+          onChange={(event) => void compressFileInput(event.currentTarget)}
           className="mt-1 block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
         />
         <FieldError state={state} field="imageKey" />

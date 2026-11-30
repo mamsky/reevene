@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { formatRupiah } from "@/lib/format";
-import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { buildCartWhatsAppLink } from "@/lib/whatsapp";
 
 export type SizeOption = { size: string; stock: number };
 
@@ -15,7 +15,6 @@ export type ProductPurchaseProps = {
   sizes: SizeOption[];
   /** Used when the product has no variant rows, so the aggregate stock applies. */
   fallbackStock: number;
-  appUrl: string;
   brandName: string;
   waNumber: string;
   waMessageTemplate: string;
@@ -31,7 +30,6 @@ export function ProductPurchase({
   price,
   sizes,
   fallbackStock,
-  appUrl,
   brandName,
   waNumber,
   waMessageTemplate,
@@ -54,23 +52,19 @@ export function ProductPurchase({
 
   const waHref = soldOut
     ? null
-    : buildWhatsAppLink({
+    : buildCartWhatsAppLink({
         waNumber,
         template: waMessageTemplate,
         brand: brandName,
-        product: name,
-        price: formatRupiah(price),
-        url: `${appUrl}/produk/${slug}`,
-        stock: String(active.stock),
-        size: active.size,
-        qty: String(qty),
+        items: [{ name, size: active.size, price: formatRupiah(price), qty }],
+        subtotal: formatRupiah(price * qty),
       });
 
   return (
     <div className={`space-y-5 ${className}`}>
       {sizes.length > 0 ? (
         <div data-testid="size-availability">
-          <p className="mb-2 text-sm font-medium text-neutral-700">Pilih ukuran</p>
+          <p className="mb-2 text-sm font-medium text-brand-ink-soft">Pilih ukuran</p>
           <ul className="flex flex-wrap gap-2">
             {options.map((item) => {
               const isActive = item.size === active.size;
@@ -89,16 +83,16 @@ export function ProductPurchase({
                     }}
                     className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left text-sm transition ${
                       isActive
-                        ? "border-neutral-900 bg-neutral-900 text-white"
+                        ? "border-brand-orange bg-brand-orange text-white"
                         : isOut
-                          ? "cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400"
-                          : "border-neutral-300 bg-white text-neutral-800 hover:border-neutral-900"
+                          ? "cursor-not-allowed border-brand-gold/40 bg-brand-sand text-brand-ink-soft/60"
+                          : "border-brand-gold/60 bg-brand-cream text-brand-ink hover:border-brand-orange"
                     }`}
                   >
                     <span className="font-semibold">{item.size}</span>
                     <span
                       data-testid={`size-stock-${item.size}`}
-                      className={`text-xs ${isActive ? "text-neutral-300" : isOut ? "text-neutral-400" : "text-neutral-500"}`}
+                      className={`text-xs ${isActive ? "text-brand-cream/80" : isOut ? "text-brand-ink-soft/60" : "text-brand-ink-soft/80"}`}
                     >
                       {isOut ? "Habis" : `${item.stock} unit`}
                     </span>
@@ -112,7 +106,7 @@ export function ProductPurchase({
 
       {soldOut ? null : (
         <div>
-          <label htmlFor="product-qty" className="mb-2 block text-sm font-medium text-neutral-700">
+          <label htmlFor="product-qty" className="mb-2 block text-sm font-medium text-brand-ink-soft">
             Jumlah
           </label>
           <input
@@ -125,9 +119,9 @@ export function ProductPurchase({
             value={rawQty}
             onChange={(event) => setRawQty(event.target.value)}
             onBlur={() => setRawQty(String(qty))}
-            className="w-28 rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+            className="w-28 rounded-md border border-brand-gold/60 px-3 py-2 text-sm focus:border-brand-orange focus:outline-none"
           />
-          <p data-testid="product-qty-hint" className="mt-1 text-xs text-neutral-500">
+          <p data-testid="product-qty-hint" className="mt-1 text-xs text-brand-ink-soft/80">
             Maksimal {active.stock} unit untuk ukuran {active.size}.
           </p>
         </div>
@@ -140,7 +134,7 @@ export function ProductPurchase({
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${BASE_CLASS} bg-emerald-600 text-white hover:bg-emerald-700 w-full sm:w-auto`}
+            className={`${BASE_CLASS} bg-brand-orange text-white hover:bg-brand-orange-dark w-full sm:w-auto`}
           >
             Pesan via WA
           </a>
@@ -148,7 +142,7 @@ export function ProductPurchase({
           <span
             data-testid="wa-order-disabled"
             aria-disabled="true"
-            className={`${BASE_CLASS} cursor-not-allowed bg-neutral-200 text-neutral-500 w-full sm:w-auto`}
+            className={`${BASE_CLASS} cursor-not-allowed bg-brand-sand text-brand-ink-soft/80 w-full sm:w-auto`}
           >
             Stok habis
           </span>

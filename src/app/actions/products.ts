@@ -156,17 +156,20 @@ export async function createProduct(
 
   const rawPrice = String(formData.get("price") ?? "").trim();
   const rawStock = String(formData.get("stock") ?? "").trim();
-  const preErrors: ProductFieldErrors = {};
-  if (rawPrice === "") preErrors.price = "Harga wajib diisi";
-  if (rawStock === "") preErrors.stock = "Stok wajib diisi";
-  if (Object.keys(preErrors).length > 0) {
-    return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
-  }
-
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+
+  // Sizes own the stock when any are given: the base stock input is not even
+  // rendered then, so requiring it would reject every sized product.
   const variants = parseVariants(formData.get("variants"));
   if ("error" in variants) {
     return { status: "error", message: variants.error, fieldErrors: { stock: variants.error }, code: "INVALID_INPUT" };
+  }
+
+  const preErrors: ProductFieldErrors = {};
+  if (rawPrice === "") preErrors.price = "Harga wajib diisi";
+  if (variants.sizes.length === 0 && rawStock === "") preErrors.stock = "Stok wajib diisi";
+  if (Object.keys(preErrors).length > 0) {
+    return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
   }
 
   const parsed = productSchema.safeParse({
@@ -299,14 +302,10 @@ export async function updateProduct(
 
   const rawPrice = String(formData.get("price") ?? "").trim();
   const rawStock = String(formData.get("stock") ?? "").trim();
-  const preErrors: ProductFieldErrors = {};
-  if (rawPrice === "") preErrors.price = "Harga wajib diisi";
-  if (rawStock === "") preErrors.stock = "Stok wajib diisi";
-  if (Object.keys(preErrors).length > 0) {
-    return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
-  }
-
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+
+  // Sizes own the stock when any are given: the base stock input is not even
+  // rendered then, so requiring it would reject every sized product.
   const variants = parseVariants(formData.get("variants"));
   if ("error" in variants) {
     return {
@@ -316,6 +315,14 @@ export async function updateProduct(
       code: "INVALID_INPUT",
     };
   }
+
+  const preErrors: ProductFieldErrors = {};
+  if (rawPrice === "") preErrors.price = "Harga wajib diisi";
+  if (variants.sizes.length === 0 && rawStock === "") preErrors.stock = "Stok wajib diisi";
+  if (Object.keys(preErrors).length > 0) {
+    return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
+  }
+
   const parsed = productSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),

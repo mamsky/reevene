@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function ForbiddenPage() {
   return (
     <main className="p-8">
@@ -5,12 +7,12 @@ export default function ForbiddenPage() {
       <p className="mt-2 text-sm text-neutral-600">
         Akun Anda tidak memiliki peran admin untuk membuka halaman ini.
       </p>
-      <a
+      <Link
         className="mt-6 inline-block text-sm font-medium text-neutral-900 underline"
         href="/"
       >
         Kembali ke beranda
-      </a>
+      </Link>
     </main>
   );
 }

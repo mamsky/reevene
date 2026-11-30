@@ -9,8 +9,7 @@ import { ProductPurchase } from "@/components/product-purchase";
 const settings = {
   brandName: "Reevene",
   waNumber: "628000000000",
-  waMessageTemplate: "Halo {brand}, saya mau pesan:\n\n*{product}*\nUkuran: {size}\nJumlah: {qty}\nHarga: {price}",
-  appUrl: "http://localhost:3000",
+  waMessageTemplate: "Halo {brand}, saya mau pesan:\n\n{items}\n\nSubtotal: {subtotal}",
 };
 
 const inStock = { name: "Jaket Bomber Navy", slug: "jaket-bomber-navy", price: 175000, stock: 7 };
@@ -34,7 +33,6 @@ const renderPurchase = (sizes: { size: string; stock: number }[], fallbackStock:
       price: inStock.price,
       sizes,
       fallbackStock,
-      appUrl: settings.appUrl,
       brandName: settings.brandName,
       waNumber: settings.waNumber,
       waMessageTemplate: settings.waMessageTemplate,
@@ -190,7 +188,7 @@ describe("ProductPurchase", () => {
     expect(soldOutOption).toContain("disabled");
   });
 
-  it("builds a wa.me link whose message carries size and quantity but no url", () => {
+  it("builds a wa.me link whose message carries the item, size and quantity but no url", () => {
     const html = renderPurchase([{ size: "M", stock: 3 }], 3);
     const href = /href="([^"]+)"/.exec(html)?.[1] ?? "";
     const message = decodeURIComponent(href.split("?text=")[1] ?? "");
@@ -198,8 +196,8 @@ describe("ProductPurchase", () => {
     expect(href).toContain("https://wa.me/628000000000?text=");
     expect(message).toContain("Jaket Bomber Navy");
     expect(message).toContain("Ukuran: M");
-    expect(message).toContain("Jumlah: 1");
-    expect(message).toContain("Rp 175.000");
+    expect(message).toContain("1 x Rp 175.000");
+    expect(message).toContain("Subtotal: Rp 175.000");
     expect(message).not.toContain("http://localhost:3000/produk/");
     expect(message).not.toMatch(/\{[a-zA-Z0-9_-]*\}/);
   });
@@ -229,8 +227,7 @@ describe("ProductPurchase", () => {
         price: inStock.price,
         sizes: [{ size: "M", stock: 3 }],
         fallbackStock: 3,
-        appUrl: settings.appUrl,
-        brandName: settings.brandName,
+          brandName: settings.brandName,
         waNumber: "628123456789",
         waMessageTemplate: settings.waMessageTemplate,
       }),

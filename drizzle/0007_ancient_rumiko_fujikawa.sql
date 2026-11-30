@@ -1,0 +1,1 @@
+ALTER TABLE `siteSettings` ADD `openingHours` varchar(120);

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/components/cart-provider";
+import { useToast } from "@/components/toast";
 import { cartKey, type CartItem } from "@/lib/cart";
 
 export type AddToCartButtonProps = {
@@ -16,6 +17,7 @@ const BASE_CLASS =
 
 export function AddToCartButton({ product, qty = 1, className = "" }: AddToCartButtonProps) {
   const { add, items } = useCart();
+  const toast = useToast();
   const [feedback, setFeedback] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const soldOut = product.stock === 0;
@@ -54,13 +56,14 @@ export function AddToCartButton({ product, qty = 1, className = "" }: AddToCartB
         } else {
           add(product, qty);
           setFeedback("Ditambahkan");
+          toast.success(`${product.name} (${product.size}) masuk ke keranjang.`);
         }
         if (timerRef.current !== null) {
           window.clearTimeout(timerRef.current);
         }
         timerRef.current = window.setTimeout(() => setFeedback(null), 1500);
       }}
-      className={`${BASE_CLASS} border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 ${className}`}
+      className={`${BASE_CLASS} border-brand-ink/30 bg-white text-brand-ink hover:bg-brand-sand ${className}`}
     >
       {feedback ?? "Tambah ke keranjang"}
     </button>

@@ -34,7 +34,6 @@ authorization. The real check is `requireAdmin()` inside each action.
 | --- | --- | --- | --- | --- | --- |
 | `account.ts` | `changePassword` | Y | `changePasswordSchema` | `account.password.change` | — (session-scoped) |
 | `account.ts` | `revokeAllSessions` | Y | — (no input) | `account.sessions.revoke` | — (redirects to login) |
-| `account.ts` | `resetTwoFactor` | Y | `currentPasswordSchema` | `account.twofactor.reset` | — (session-scoped) |
 | `banners.ts` | `createBanner` | Y | `bannerSchema` + `processUpload` | `banner.create` | `/`, `/admin/banner` |
 | `banners.ts` | `updateBanner` | Y | `readId` + `bannerSchema` | `banner.update` | `/`, `/admin/banner` |
 | `banners.ts` | `deleteBanner` | Y | `readId` | `banner.delete` | `/`, `/admin/banner` |
@@ -56,6 +55,7 @@ authorization. The real check is `requireAdmin()` inside each action.
 | `products.ts` | `deleteProduct` | Y | `readId` | `product.delete` | `/admin/produk`, `/admin/sampah`, `/produk`, `/`, `/produk/<slug>` |
 | `products.ts` | `restoreProduct` | Y | `readId` | `product.restore` | `/admin/produk`, `/admin/sampah`, `/produk`, `/`, `/produk/<slug>` |
 | `products.ts` | `purgeProduct` | Y | `readId` + typed-name confirmation | `product.purge` | `/admin/produk`, `/admin/sampah`, `/produk`, `/`, `/produk/<slug>` |
+| `users.ts` | `createUserAccount` | Y (super_admin) | `createUserSchema` | `user.create` | `/admin/pengguna` |
 | `settings.ts` | `updateSiteSettings` | Y | `siteSettingsSchema` | `settings.update` | `/`, `/kontak`, `/tentang`, `/cara-pesan`, `/produk`, `/keranjang`, `/admin/pengaturan` |
 | `settings.ts` | `uploadLogo` | Y | `File` check + `processUpload` | `settings.logo.upload` | `/`, `/kontak`, `/tentang`, `/cara-pesan`, `/produk`, `/keranjang`, `/admin/pengaturan` |
 | `socials.ts` | `createSocial` | Y | `socialLinkSchema` | `social.create` | `/`, `/kontak`, `/admin/sosial` |

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { siteSettings, type SiteSettings } from "@/lib/db/schema";
+import { DEFAULT_MESSAGE_TEMPLATE } from "@/lib/whatsapp";
 
 export const PLACEHOLDER_WA_NUMBER = "628000000000";
 
@@ -13,11 +14,12 @@ export const SITE_SETTINGS_FALLBACK: SiteSettings = {
   tagline: "",
   logoKey: null,
   waNumber: PLACEHOLDER_WA_NUMBER,
-  waMessageTemplate: "Halo {brand}, saya mau pesan:\n\n*{product}*\nUkuran: {size}\nJumlah: {qty}\nHarga: {price}",
+  waMessageTemplate: DEFAULT_MESSAGE_TEMPLATE,
   addressLine: "",
   mapsEmbedUrl: null,
   email: null,
   phoneDisplay: null,
+  openingHours: null,
   seoTitle: "Reevene",
   seoDescription: "",
   createdAt: new Date(0),

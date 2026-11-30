@@ -75,30 +75,34 @@ design: this is a single-tenant catalogue CMS, and an open sign-up form would le
 anyone into the admin area.
 
 ```bash
-node scripts/create-user.mjs <email> <password> [name] [role]
+npx tsx --conditions=react-server scripts/create-user.mjs <email> <password> [name] [role]
 ```
 
 Example:
 
 ```bash
-node scripts/create-user.mjs staff@toko.com "kata-sandi-panjang" "Staff Toko" admin
+npx tsx --conditions=react-server scripts/create-user.mjs staff@toko.com "kata-sandi-panjang" "Staff Toko" admin
 ```
 
-- `role` defaults to `admin`; pass `user` for a read-only account.
+Plain `node` does not work: `src/lib/auth.ts` imports through the `@/` alias,
+which only the tsx loader resolves from `tsconfig.json`.
+
+- `role` defaults to `admin`; one of `admin`, `super_admin` or `user`.
+  `super_admin` is required to reach `/admin/pengguna`, the only surface that can
+  mint further accounts.
 - Password must be at least 12 characters, matching
   `emailAndPassword.minPasswordLength`.
 - It calls the admin plugin's `createUser`, the same server-side path
   `scripts/seed.ts` uses for the first admin.
-- Locally it needs the same environment block as `npm run db:seed`; on the VPS
-  run it through the app image so it picks up `.env`:
+- Locally it needs the same environment block as `npm run db:seed`.
+- The production runner image contains only `.next/standalone`, `drizzle/` and
+  `scripts/migrate.mjs` — this script is **not** in it, so the docker command
+  below cannot work. In production, either seed the first account with
+  `npm run db:seed` and create every further account from `/admin/pengguna`, or
+  run this script from a host checkout with `DATABASE_URL` pointed at the
+  production database.
 
-```bash
-docker compose -f docker-compose.prod.yml run --rm --no-deps \
-  -e NODE_ENV=production app node scripts/create-user.mjs \
-  staff@toko.com "kata-sandi-panjang" "Staff Toko" admin
-```
-
-The new account signs in at `/admin/login`, then enrols in 2FA on first visit.
+The new account signs in at `/admin/login`.
 
 ## backup.sh
 
@@ -232,12 +236,17 @@ external uptime monitor — see `docs/RUNBOOK.md`.
 
 ## First-time setup
 
+Create `.env` from the template in `docs/ENV-PRODUCTION.md` §2, then:
+
 ```bash
-cp .env.prod.example .env    # then fill in every value
+$EDITOR .env    # fill in every value
 docker compose -f docker-compose.prod.yml build
 bash scripts/migrate.sh
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+The full variable reference — including why `DATABASE_URL` must point at the
+`mysql` service rather than `127.0.0.1` — is in `docs/ENV-PRODUCTION.md`.
 
 `docker-compose.prod.yml` interpolates four `MYSQL_*` values and `DOMAIN` with
 the `:?` form, so Compose refuses to start rather than booting a half-configured

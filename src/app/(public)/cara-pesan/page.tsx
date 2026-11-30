@@ -65,7 +65,7 @@ export default async function HowToOrderPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
-      <h1 data-testid="order-heading" className="text-2xl font-semibold tracking-tight text-neutral-900">
+      <h1 data-testid="order-heading" className="text-2xl font-semibold tracking-tight text-brand-ink">
         {heading}
       </h1>
 
@@ -76,7 +76,7 @@ export default async function HowToOrderPage() {
           dangerouslySetInnerHTML={{ __html: html }}
         />
       ) : content.steps.length === 0 ? (
-        <p data-testid="order-fallback" className="mt-6 text-sm leading-relaxed text-neutral-700">
+        <p data-testid="order-fallback" className="mt-6 text-sm leading-relaxed text-brand-ink-soft">
           {fallbackParagraph(brand)}
         </p>
       ) : null}
@@ -85,7 +85,7 @@ export default async function HowToOrderPage() {
         <section aria-labelledby="langkah-heading" className="mt-10">
           <h2
             id="langkah-heading"
-            className="text-sm font-semibold uppercase tracking-wide text-neutral-500"
+            className="text-sm font-semibold uppercase tracking-wide text-brand-ink-soft/80"
           >
             Langkah-langkah
           </h2>
@@ -94,18 +94,18 @@ export default async function HowToOrderPage() {
               <li
                 key={step.id}
                 data-testid="order-step"
-                className="flex gap-4 rounded-xl border border-neutral-200 p-5"
+                className="flex gap-4 rounded-xl border border-brand-gold/40 p-5"
               >
                 <span
                   aria-hidden="true"
                   data-testid="order-step-number"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-sm font-semibold tabular-nums text-white"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-semibold tabular-nums text-white"
                 >
                   {index + 1}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-base font-semibold text-neutral-900">{step.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-neutral-700">{step.description}</p>
+                  <h3 className="text-base font-semibold text-brand-ink">{step.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-brand-ink-soft">{step.description}</p>
                 </div>
               </li>
             ))}

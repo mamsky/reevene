@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Every optional table is emptied before this spec runs (see
- * `.omo/evidence/t34-seo/empty-db.txt` for the run that proved it). The point is
- * to catch a route that 500s, or that renders a JavaScript artefact such as
- * `undefined`, `NaN`, or `Invalid Date`, when the database has no content.
+ * Every content table must be empty before this spec runs, which is the
+ * opposite precondition from the rest of the suite. `npm run test:e2e:empty`
+ * empties them and runs only this file; `npm run db:seed` restores the site
+ * afterwards. The point is to catch a route that 500s, or that renders a
+ * JavaScript artefact such as `undefined`, `NaN`, or `Invalid Date`, when the
+ * database has no content.
  */
 const ROUTES = [
   { path: "/", label: "beranda" },

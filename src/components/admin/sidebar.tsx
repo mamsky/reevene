@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,51 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-type NavLink = { label: string; href: Route; exact?: boolean; prefix?: string };
-
-type NavSection = { title: string; links: NavLink[] };
-
-export const ADMIN_NAV: NavSection[] = [
-  { title: "Dasbor", links: [{ label: "Dasbor", href: "/admin", exact: true }] },
-  {
-    title: "Katalog",
-    links: [
-      { label: "Produk", href: "/admin/produk", prefix: "/admin/produk" },
-      { label: "Kategori", href: "/admin/kategori", prefix: "/admin/kategori" },
-      { label: "Sampah", href: "/admin/sampah", prefix: "/admin/sampah" },
-    ],
-  },
-  {
-    title: "Konten",
-    links: [
-      { label: "Banner", href: "/admin/banner", prefix: "/admin/banner" },
-      {
-        label: "Halaman",
-        href: "/admin/halaman/tentang" as Route,
-        prefix: "/admin/halaman",
-      },
-      {
-        label: "Langkah Pesan",
-        href: "/admin/langkah-pesan",
-        prefix: "/admin/langkah-pesan",
-      },
-      { label: "Sosial", href: "/admin/sosial", prefix: "/admin/sosial" },
-      { label: "Media", href: "/admin/media", prefix: "/admin/media" },
-    ],
-  },
-  {
-    title: "Sistem",
-    links: [
-      {
-        label: "Pengaturan",
-        href: "/admin/pengaturan",
-        prefix: "/admin/pengaturan",
-      },
-      { label: "Audit", href: "/admin/audit", prefix: "/admin/audit" },
-      { label: "Akun", href: "/admin/akun", prefix: "/admin/akun" },
-    ],
-  },
-];
+import { ADMIN_NAV, type NavLink, type NavSection } from "@/components/admin/nav-items";
 
 function isActive(pathname: string, link: NavLink): boolean {
   if (link.exact) {

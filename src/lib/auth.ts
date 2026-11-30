@@ -3,9 +3,10 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin } from "better-auth/plugins";
 
 import { env } from "@/env";
+import { ac, roles } from "@/lib/auth-acl";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 
@@ -66,9 +67,6 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
-      "/two-factor/verify-totp": { window: 60, max: 5 },
-      "/two-factor/verify-backup-code": { window: 300, max: 5 },
-      "/two-factor/enable": { window: 60, max: 3 },
       "/change-password": { window: 60, max: 3 },
     },
   },
@@ -77,16 +75,16 @@ export const auth = betterAuth({
    * `nextCookies()` must be the LAST plugin. It bridges the `Set-Cookie` headers
    * that `auth.api.*` returns into Next's cookie store, which is the only way a
    * Server Action can rotate a session cookie. Without it, calling
-   * `auth.api.changePassword` or `auth.api.disableTwoFactor` from an action
-   * succeeds in the database while the browser keeps the old (now deleted)
-   * session token, so the admin is silently logged out on the next request.
+   * `auth.api.changePassword` from an action succeeds in the database while the
+   * browser keeps the old (now deleted) session token, so the admin is silently
+   * logged out on the next request.
    */
   plugins: [
-    admin({ defaultRole: "user", adminRoles: ["admin"] }),
-    twoFactor({
-      issuer: "Reevene Admin",
-      totpOptions: { period: 30, digits: 6 },
-      backupCodeOptions: { storeBackupCodes: "encrypted", amount: 10 },
+    admin({
+      defaultRole: "user",
+      adminRoles: ["admin", "super_admin"],
+      ac,
+      roles,
     }),
     nextCookies(),
   ],

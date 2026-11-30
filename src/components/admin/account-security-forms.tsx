@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 
 import {
   changePassword,
-  resetTwoFactor,
   revokeAllSessions,
   type AccountActionState,
 } from "@/app/actions/account";
@@ -98,47 +97,9 @@ function ChangePasswordForm() {
   );
 }
 
-function ResetTwoFactorForm() {
-  const [state, action, pending] = useActionState(resetTwoFactor, INITIAL);
-  const [confirmed, setConfirmed] = useState(false);
-
-  return (
-    <form action={action} className="mt-4 space-y-3">
-      <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Tindakan ini menghapus authenticator yang terpasang sekarang. Anda harus
-        mendaftarkan ulang saat masuk berikutnya.
-      </p>
-      <Field
-        id="reset-password"
-        name="currentPassword"
-        label="Kata sandi saat ini"
-        autoComplete="current-password"
-        placeholder="Masukkan kata sandi saat ini"
-      />
-      <label className="flex items-start gap-2 text-sm text-neutral-800">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-          className="mt-0.5"
-        />
-        Saya memahami authenticator saya akan dihapus.
-      </label>
-      <Feedback state={state} />
-      <button
-        type="submit"
-        disabled={pending || !confirmed}
-        className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-      >
-        {pending ? "Memproses…" : "Reset autentikasi dua faktor"}
-      </button>
-    </form>
-  );
-}
-
 function RevokeSessionsForm() {
   const [state, action, pending] = useActionState(
-    async (_previous: AccountActionState) => revokeAllSessions(),
+    async () => revokeAllSessions(),
     INITIAL,
   );
 
@@ -174,13 +135,6 @@ export function AccountSecurityForms({ email }: { email: string }) {
       <section className="rounded-lg border border-neutral-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Sesi</h2>
         <RevokeSessionsForm />
-      </section>
-
-      <section className="rounded-lg border border-neutral-200 bg-white p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">
-          Autentikasi dua faktor
-        </h2>
-        <ResetTwoFactorForm />
       </section>
     </div>
   );

@@ -56,7 +56,7 @@ export async function generateMetadata() {
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
-      <h2 id={id} className="text-lg font-semibold tracking-tight text-neutral-900">
+      <h2 id={id} className="text-lg font-semibold tracking-tight text-brand-ink">
         {children}
       </h2>
     </div>
@@ -67,7 +67,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby="banner-heading" className="bg-neutral-50">
+    <section aria-labelledby="banner-heading" className="bg-brand-cream">
       <h2 id="banner-heading" className="sr-only">
         Promo
       </h2>
@@ -78,7 +78,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
         {items.map((banner) => (
           <article
             key={banner.id}
-            className="relative min-w-full snap-start overflow-hidden rounded-xl bg-neutral-900"
+            className="relative min-w-full snap-start overflow-hidden rounded-xl bg-brand-ink"
           >
             {banner.imageKey ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -88,7 +88,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
                 className="h-56 w-full object-cover opacity-70 sm:h-72"
               />
             ) : (
-              <div className="h-56 w-full bg-gradient-to-br from-emerald-700 to-neutral-900 sm:h-72" />
+              <div className="h-56 w-full bg-gradient-to-br from-brand-orange to-brand-ink sm:h-72" />
             )}
 
             <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 text-white sm:p-10">
@@ -99,7 +99,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
               {banner.ctaLabel && banner.ctaHref ? (
                 <Link
                   href={banner.ctaHref as Route}
-                  className="mt-2 inline-flex w-fit rounded-lg bg-white px-4 py-2 text-sm font-semibold text-neutral-900"
+                  className="mt-2 inline-flex w-fit rounded-lg bg-brand-cream px-4 py-2 text-sm font-semibold text-brand-ink"
                 >
                   {banner.ctaLabel}
                 </Link>
@@ -159,19 +159,19 @@ export default async function HomePage() {
 
       {catalogEmpty ? (
         <section className="mx-auto max-w-6xl px-4 py-16">
-          <p data-testid="home-empty" className="text-sm text-neutral-600">
+          <p data-testid="home-empty" className="text-sm text-brand-ink-soft">
             Belum ada produk yang ditampilkan.
           </p>
         </section>
       ) : (
         <section aria-labelledby="catalog-heading" className="mx-auto max-w-6xl px-4 py-10">
           <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h2 id="catalog-heading" className="text-lg font-semibold tracking-tight text-neutral-900">
+            <h2 id="catalog-heading" className="text-lg font-semibold tracking-tight text-brand-ink">
               Semua Produk
             </h2>
             <Link
               href="/produk"
-              className="text-sm font-medium text-emerald-700 hover:text-emerald-800"
+              className="text-sm font-medium text-brand-orange-dark hover:text-brand-ink"
             >
               Lihat semua produk
             </Link>

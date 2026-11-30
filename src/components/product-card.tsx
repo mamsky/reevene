@@ -19,7 +19,7 @@ function ProductImage({ image }: { image: ProductCardProps["image"] }) {
     return (
       <div
         data-testid="product-image-placeholder"
-        className="aspect-square w-full bg-neutral-100"
+        className="aspect-square w-full bg-brand-sand"
         aria-hidden="true"
       />
     );
@@ -38,7 +38,7 @@ function ProductImage({ image }: { image: ProductCardProps["image"] }) {
       alt={image.alt}
       loading="lazy"
       decoding="async"
-      className="aspect-square w-full bg-neutral-100 object-cover"
+      className="aspect-square w-full bg-brand-sand object-cover"
     />
   );
 }
@@ -50,7 +50,7 @@ export function ProductCard({ product, image = null, sizes = [] }: ProductCardPr
   return (
     <article
       data-testid="product-card"
-      className={`group overflow-hidden rounded-xl border border-neutral-200 bg-white ${
+      className={`group overflow-hidden rounded-xl border border-brand-gold/40 bg-brand-cream ${
         soldOut ? "opacity-60" : ""
       }`}
     >
@@ -61,17 +61,17 @@ export function ProductCard({ product, image = null, sizes = [] }: ProductCardPr
       <div className="space-y-1 p-3">
         <Link
           href={`/produk/${product.slug}`}
-          className="line-clamp-2 text-sm font-medium text-neutral-900 hover:underline"
+          className="line-clamp-2 text-sm font-medium text-brand-ink hover:underline"
         >
           {product.name}
         </Link>
 
-        <p className="text-sm font-semibold text-neutral-900">{formatRupiah(product.price)}</p>
+        <p className="text-sm font-semibold text-brand-ink">{formatRupiah(product.price)}</p>
 
         <p
           data-testid={soldOut ? "stock-badge-out" : "stock-badge-in"}
           className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
-            soldOut ? "bg-neutral-200 text-neutral-600" : "bg-emerald-50 text-emerald-700"
+            soldOut ? "bg-brand-sand text-brand-ink-soft" : "bg-brand-mint/25 text-brand-orange-dark"
           }`}
         >
           {soldOut ? "Stok habis" : `Tersedia · ${totalStock} unit`}

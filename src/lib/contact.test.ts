@@ -8,6 +8,7 @@ import {
   isSafeMapsEmbedUrl,
   normalizeContactMessage,
   normalizeContactName,
+  normalizeMapsEmbedInput,
   telHref,
 } from "@/lib/contact";
 
@@ -57,6 +58,10 @@ describe("isSafeMapsEmbedUrl", () => {
     expect(isSafeMapsEmbedUrl("https://google.co.id/maps/embed?pb=abc")).toBe(true);
   });
 
+  it("accepts the legacy output=embed form", () => {
+    expect(isSafeMapsEmbedUrl("https://www.google.com/maps?q=-6.2,106.8&output=embed")).toBe(true);
+  });
+
   it("rejects non-https, javascript:, and lookalike hosts", () => {
     expect(isSafeMapsEmbedUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeMapsEmbedUrl("http://www.google.com/maps/embed?pb=abc")).toBe(false);
@@ -66,6 +71,7 @@ describe("isSafeMapsEmbedUrl", () => {
 
   it("rejects a non-embed google maps path", () => {
     expect(isSafeMapsEmbedUrl("https://www.google.com/maps/place/Jakarta")).toBe(false);
+    expect(isSafeMapsEmbedUrl("https://www.google.com/maps?q=Jakarta")).toBe(false);
   });
 
   it("rejects null, empty, and padded values", () => {
@@ -73,6 +79,28 @@ describe("isSafeMapsEmbedUrl", () => {
     expect(isSafeMapsEmbedUrl(undefined)).toBe(false);
     expect(isSafeMapsEmbedUrl("")).toBe(false);
     expect(isSafeMapsEmbedUrl(" https://www.google.com/maps/embed?pb=abc")).toBe(false);
+  });
+});
+
+describe("normalizeMapsEmbedInput", () => {
+  const src = "https://www.google.com/maps/embed?pb=abc&output=embed";
+
+  it("extracts the src from a pasted iframe tag", () => {
+    expect(
+      normalizeMapsEmbedInput(
+        `<iframe src="https://www.google.com/maps/embed?pb=abc&amp;output=embed" width="600" height="450" style="border:0;" loading="lazy"></iframe>`,
+      ),
+    ).toBe(src);
+  });
+
+  it("strips wrapping quotes from a copied attribute value", () => {
+    expect(normalizeMapsEmbedInput(`"${src}"`)).toBe(src);
+    expect(normalizeMapsEmbedInput(`'${src}'`)).toBe(src);
+  });
+
+  it("leaves a plain url untouched", () => {
+    expect(normalizeMapsEmbedInput(src)).toBe(src);
+    expect(normalizeMapsEmbedInput(`  ${src}  `)).toBe(src);
   });
 });
 

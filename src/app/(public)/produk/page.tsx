@@ -112,8 +112,8 @@ function CategoryChip({
       className={[
         "inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition",
         active
-          ? "bg-neutral-900 text-white"
-          : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200",
+          ? "bg-brand-ink text-white"
+          : "bg-brand-sand text-brand-ink-soft hover:bg-brand-gold/40",
       ].join(" ")}
     >
       {children}
@@ -199,8 +199,8 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">{heading}</h1>
-      <p className="mt-1 text-sm text-neutral-600">
+      <h1 className="text-2xl font-semibold tracking-tight text-brand-ink">{heading}</h1>
+      <p className="mt-1 text-sm text-brand-ink-soft">
         {total === 0
           ? "Tidak ada produk untuk ditampilkan."
           : `${total} produk${filters.q ? ` cocok dengan "${filters.q}"` : ""}.`}
@@ -239,12 +239,12 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
             placeholder="Cari produk..."
             aria-label="Cari produk"
             data-testid="search-input"
-            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 lg:w-64"
+            className="w-full rounded-lg border border-brand-gold/60 px-3 py-2 text-sm text-brand-ink placeholder:text-brand-ink-soft/60 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/20 lg:w-64"
           />
           <button
             type="submit"
             data-testid="search-submit"
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
+            className="rounded-lg bg-brand-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-orange"
           >
             Cari
           </button>
@@ -252,14 +252,14 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
       </div>
 
       {rows.length === 0 ? (
-        <div className="mt-12 rounded-xl border border-dashed border-neutral-300 px-6 py-16 text-center">
-          <p data-testid="list-empty" className="text-sm text-neutral-700">
+        <div className="mt-12 rounded-xl border border-dashed border-brand-gold/60 px-6 py-16 text-center">
+          <p data-testid="list-empty" className="text-sm text-brand-ink-soft">
             Tidak ada produk yang cocok.
           </p>
           <Link
             href="/produk"
             data-testid="list-reset"
-            className="mt-3 inline-block text-sm font-medium text-emerald-700 hover:text-emerald-800"
+            className="mt-3 inline-block text-sm font-medium text-brand-orange-dark hover:text-brand-ink"
           >
             Tampilkan semua produk
           </Link>
@@ -283,27 +283,27 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
           <nav
             aria-label="Navigasi halaman"
             data-testid="pagination"
-            className="mt-10 flex items-center justify-between gap-4 border-t border-neutral-200 pt-6"
+            className="mt-10 flex items-center justify-between gap-4 border-t border-brand-gold/40 pt-6"
           >
             {page > 1 ? (
               <Link
                 href={buildHref({ categorySlug: filters.categorySlug, q: filters.q, page: page - 1 })}
                 rel="prev"
                 data-testid="pagination-prev"
-                className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+                className="rounded-lg border border-brand-gold/60 px-3 py-2 text-sm font-medium text-brand-ink hover:bg-brand-sand"
               >
                 Sebelumnya
               </Link>
             ) : (
               <span
                 aria-disabled="true"
-                className="rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-400"
+                className="rounded-lg border border-brand-gold/40 px-3 py-2 text-sm font-medium text-brand-ink-soft/60"
               >
                 Sebelumnya
               </span>
             )}
 
-            <p data-testid="pagination-status" className="text-sm text-neutral-600">
+            <p data-testid="pagination-status" className="text-sm text-brand-ink-soft">
               Halaman {page} dari {pageCount} · {startItem}&ndash;{endItem} dari {total} produk
             </p>
 
@@ -312,14 +312,14 @@ export default async function ProductListPage({ searchParams }: { searchParams: 
                 href={buildHref({ categorySlug: filters.categorySlug, q: filters.q, page: page + 1 })}
                 rel="next"
                 data-testid="pagination-next"
-                className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+                className="rounded-lg border border-brand-gold/60 px-3 py-2 text-sm font-medium text-brand-ink hover:bg-brand-sand"
               >
                 Berikutnya
               </Link>
             ) : (
               <span
                 aria-disabled="true"
-                className="rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-400"
+                className="rounded-lg border border-brand-gold/40 px-3 py-2 text-sm font-medium text-brand-ink-soft/60"
               >
                 Berikutnya
               </span>

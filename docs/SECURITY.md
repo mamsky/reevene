@@ -15,10 +15,10 @@ Nothing here is aspirational: if a control is not implemented, it is not in this
 | 1 | Admin session | Stolen or forged session cookie reaches the dashboard | `requireAdmin()` re-reads the session server-side on every admin render and action; `proxy.ts` is only a coarse optimistic gate | `src/lib/session.ts`, `src/proxy.ts` | `src/lib/session.test.ts`; `e2e/auth-security.spec.ts` "a forged cookie redirects to login instead of crashing" |
 | 2 | Admin session | Banned account keeps using an already-issued session | Explicit `session.user.banned` check inside `requireAdmin` | `src/lib/session.ts` | `src/lib/session.test.ts` "redirects to the 403 page when an admin is banned" |
 | 3 | Admin account | Credential stuffing / password brute force | Database-backed rate limit, 5 attempts per 60 s per address on `/sign-in/email` | `src/lib/auth.ts` | `e2e/auth-security.spec.ts` "six wrong passwords end in 429 with a retry hint" |
-| 4 | Admin account | Second-factor brute force | 5 attempts per 60 s on TOTP, 5 per 300 s on backup codes, 3 per 60 s on enable | `src/lib/auth.ts` | `e2e/auth-security.spec.ts` "six wrong TOTP codes end in 429" |
+| 4 | Admin account | Plain `admin` calling the admin-plugin HTTP endpoints directly to delete, ban or mint accounts | The plugin's access-control statements grant `admin` an empty set and `super_admin` the full set; `hasPermission()` runs on every `/api/auth/admin/*` request | `src/lib/auth.ts` | `node` probe over `hasPermission` for all 14 endpoints; see section 5 |
 | 5 | Admin account | Session theft via long-lived cookie | 8-hour absolute session lifetime with a 15-minute rolling refresh | `src/lib/auth.ts` (`session.expiresIn`, `updateAge`) | Configured value, asserted by `e2e/auth-security.spec.ts` session tests |
 | 6 | Admin account | Account enumeration through the login form | One generic failure string for every error code; `error.code` is never read | `src/components/admin/login-form.tsx` | Reviewed in `docs/AUTHZ-MATRIX.md`; form behaviour covered by `e2e/auth-security.spec.ts` |
-| 7 | Admin credentials | Password leaking into browser history, logs or Referer | Client forms declare `method="post"` so a pre-hydration submit cannot fall back to a native GET | `src/components/admin/login-form.tsx`, `src/components/admin/totp-setup-form.tsx` | Manually verified: URL stays clean; recorded in `.omo/evidence/t38-secsuite/report.md` |
+| 7 | Admin credentials | Password leaking into browser history, logs or Referer | Client forms declare `method="post"` so a pre-hydration submit cannot fall back to a native GET | `src/components/admin/login-form.tsx`, `src/components/admin/account-security-forms.tsx` | Manually verified: URL stays clean; recorded in `.omo/evidence/t38-secsuite/report.md` |
 | 8 | Public site | Public sign-up creating an admin-capable account | Sign-up endpoint disabled | `src/lib/auth.ts` | `e2e/auth-security.spec.ts` "the public sign-up endpoint refuses new accounts" |
 | 9 | Server Actions | Unauthenticated or non-admin caller mutating data | Every mutation begins with `await requireAdmin()`; `signOut` is the only documented exception | `src/app/actions/*.ts` | `src/app/actions/authz.test.ts` (31 tests, DB tripwire); `docs/AUTHZ-MATRIX.md` |
 | 10 | Server Actions | Hand-crafted POST pushing an arbitrary string into a `where id = ?` | All row ids parsed through `readId` / `idListSchema` (Zod UUID), never cast | `src/lib/validation/shared.ts` | `src/app/actions/authz.test.ts`; `docs/AUTHZ-MATRIX.md` |
@@ -44,7 +44,7 @@ Nothing here is aspirational: if a control is not implemented, it is not in this
 | 30 | Order messages | Newline injection forging extra lines in the WhatsApp order | Product names collapsed to one line before composition | `src/lib/whatsapp.ts` | `src/lib/whatsapp.test.ts` "collapses newlines in a product name so it cannot forge an extra line" |
 | 31 | Cart | Tampered `localStorage` crashing the storefront | Cart payload re-validated and re-clamped on read; malformed entries dropped | `src/lib/cart.ts` | `src/lib/cart.test.ts` (30 tests); live tamper test in `.omo/evidence/cart/report.md` |
 | 32 | Build artefacts | Secret embedded in a client bundle | Only server modules read secrets; no `NEXT_PUBLIC_*` variable exists | `src/env.ts` | `.omo/evidence/t39-audit/secret-scan.txt` (0 hits) and `leak-detected.txt` (scanner proven to work) |
-| 33 | Repository | Secret committed to git | `.env*` ignored with `.env.example` and `.env.prod.example` allow-listed | `.gitignore` | `git check-ignore -v .env` succeeds |
+| 33 | Repository | Secret committed to git | `.env*` ignored, with only `.env.example` allow-listed | `.gitignore` | `git check-ignore -v .env` succeeds |
 | 34 | Dependencies | Known vulnerable package shipping to production | `npm audit --omit=dev --audit-level=high` must exit 0 | `package.json`, `package-lock.json` | `.omo/evidence/t39-audit/npm-audit.txt` |
 | 35 | Image | Container running as root | Non-root `nextjs` user, uid 1001 | `Dockerfile` | `docker run --rm reevee:test id -u` prints 1001 (T40) |
 
@@ -94,12 +94,8 @@ An inbound `Content-Security-Policy` header is always overwritten, never merged.
 | --- | --- |
 | Session lifetime | 8 hours absolute, 15-minute rolling refresh |
 | Sign-in throttle | 5 per 60 s per address |
-| TOTP verify throttle | 5 per 60 s |
-| Backup-code throttle | 5 per 300 s |
-| 2FA enable throttle | 3 per 60 s |
 | Change-password throttle | 3 per 60 s |
 | Public sign-up | disabled |
-| 2FA | required for admin, backup codes stored encrypted (10 codes) |
 | Banned accounts | rejected inside `requireAdmin`, not only at sign-in |
 
 Throttle counters live in MySQL (`rateLimit` table), so they survive a restart.
@@ -111,10 +107,19 @@ Two layers, and only the second one is trusted.
 1. **`src/proxy.ts`** — an optimistic cookie-presence check. It redirects a request with
    no session cookie away from `/admin/*`. It never reads the database and must never be
    treated as authorization.
-2. **`src/lib/session.ts` `requireAdmin()`** — the real gate. Reads the session
-   server-side, rejects a missing session, a banned user, a non-admin role, and an admin
-   who has not enrolled in 2FA. Every admin page and every Server Action calls it as its
-   first statement.
+2. **`src/lib/session.ts` `requireAdmin()`** — the gate for pages and Server Actions.
+   Reads the session server-side and rejects a missing session, a banned user and a
+   non-admin role. Every admin page and every Server Action calls it as its first
+   statement. `requireSuperAdmin()` narrows the same check to `super_admin` for account
+   management.
+
+A third boundary applies to the admin plugin's own HTTP endpoints (`/api/auth/admin/*`).
+They are not covered by either layer above: `proxy.ts` excludes `api` from its matcher,
+and `adminMiddleware` only proves that *a* session exists. Those routes authorize through
+the access-control statements in `src/lib/auth.ts`, where `admin` holds an empty
+permission set and `super_admin` holds the full one. Declaring the statements is
+therefore load-bearing, not decorative — a permission name missing from the statement set
+is denied outright.
 
 `signOut` is the single documented exception: it uses the caller's own session and
 tolerates a null one. `docs/AUTHZ-MATRIX.md` lists all 36 exported actions with their
@@ -126,7 +131,9 @@ guard, schema, audit action and revalidated paths.
   start when one is missing or too short.
 - No `NEXT_PUBLIC_*` variable exists in this project, so nothing is inlined into a client
   bundle by construction.
-- `.gitignore` ignores `.env*` and allows only `.env.example` and `.env.prod.example`.
+- `.gitignore` ignores `.env*` and allows only `.env.example`. The production
+  template is documented in `docs/ENV-PRODUCTION.md` rather than shipped as a
+  `.env.*` file, so no production-shaped env file exists in the repo at all.
 - The Docker build stage receives no secrets; only the runner stage reads them at
   runtime.
 - Rotating `BETTER_AUTH_SECRET` invalidates every session, which is the intended
@@ -149,7 +156,7 @@ guard, schema, audit action and revalidated paths.
 - [ ] Bundle secret scan returns 0 hits
 - [ ] `BETTER_AUTH_SECRET` is a fresh 32+ character value, not the development one
 - [ ] `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is set and stable
-- [ ] Admin password changed from the seeded value; 2FA enrolled
+- [ ] Admin password changed from the seeded value
 - [ ] `SEED_ADMIN_*` removed from the production environment after seeding
 - [ ] HSTS raised to `max-age=63072000` once HTTPS is confirmed stable
 - [ ] `.env` is not inside the image and not in the repository

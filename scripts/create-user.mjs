@@ -5,20 +5,32 @@
  * endpoint, so there is no registration page by design. This script is the
  * supported way to add an account: it calls the admin plugin's `createUser`
  * server-side, which is the same path `scripts/seed.ts` uses for the first
- * admin.
+ * account.
+ *
+ * Run without a session cookie, `createUser` skips its `user:create` and
+ * `user:set-role` permission checks, which is why this works before any
+ * `super_admin` exists.
  *
  * Usage:
- *   node scripts/create-user.mjs <email> <password> [name] [role]
+ *   npx tsx --conditions=react-server scripts/create-user.mjs <email> <password> [name] [role]
+ *
+ * Plain `node` cannot run this: `src/lib/auth.ts` imports through the `@/`
+ * alias, which only the tsx loader resolves from `tsconfig.json`.
  *
  * Example:
- *   node scripts/create-user.mjs staff@toko.com "kata-sandi-panjang" "Staff Toko" admin
+ *   npx tsx --conditions=react-server scripts/create-user.mjs staff@toko.com "kata-sandi-panjang" "Staff Toko" admin
  */
+import "dotenv/config";
+
 const MIN_PASSWORD_LENGTH = 12;
+const ROLES = ["admin", "super_admin", "user"];
 
 function usage(message) {
   if (message) console.error(`create-user: ${message}`);
-  console.error("usage: node scripts/create-user.mjs <email> <password> [name] [role]");
-  console.error("  role defaults to \"admin\"; use \"user\" for a read-only account");
+  console.error(
+    "usage: npx tsx --conditions=react-server scripts/create-user.mjs <email> <password> [name] [role]",
+  );
+  console.error(`  role defaults to "admin"; one of: ${ROLES.join(", ")}`);
   process.exit(1);
 }
 
@@ -30,7 +42,7 @@ async function main() {
   if (password.length < MIN_PASSWORD_LENGTH) {
     usage(`password must be at least ${MIN_PASSWORD_LENGTH} characters`);
   }
-  if (role !== "admin" && role !== "user") usage(`unknown role "${role}"`);
+  if (!ROLES.includes(role)) usage(`unknown role "${role}"`);
 
   // Imported lazily so the argument checks above fail fast without booting the
   // whole auth stack (and its environment validation).

@@ -10,6 +10,7 @@ import {
   suggestSlug,
   type ProductFieldErrors,
 } from "@/app/actions/product-state";
+import { compressImageFile } from "@/lib/compress-image";
 import { formatRupiah } from "@/lib/format";
 
 type CategoryOption = { id: string; name: string };
@@ -138,9 +139,9 @@ export function ProductForm(props: Props) {
     }
   }
 
-  function handleFiles(fileList: FileList | null) {
+  async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    const incoming = Array.from(fileList);
+    const incoming = await Promise.all(Array.from(fileList).map(compressImageFile));
     setGallery((current) => {
       const room = MAX_PRODUCT_IMAGES - current.length;
       if (incoming.length > room) {
@@ -540,7 +541,7 @@ export function ProductForm(props: Props) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              onChange={(event) => handleFiles(event.target.files)}
+              onChange={(event) => void handleFiles(event.target.files)}
               data-testid="gallery-input"
               className="hidden"
             />

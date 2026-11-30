@@ -30,7 +30,7 @@ export function MediaCard({
     IDLE_MEDIA_STATE,
   );
   const [copied, setCopied] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const deleted = state.status === "deleted";
   const router = useRouter();
 
   useEffect(() => {
@@ -40,10 +40,9 @@ export function MediaCard({
   }, [copied]);
 
   useEffect(() => {
-    if (state.status !== "deleted") return;
-    setDeleted(true);
+    if (!deleted) return;
     router.refresh();
-  }, [state, router]);
+  }, [deleted, router]);
 
   async function copyKey() {
     try {

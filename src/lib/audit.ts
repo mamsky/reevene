@@ -7,7 +7,7 @@ import { auditLog } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 
 /**
- * Keys that must never reach the audit table. Credentials, TOTP secrets, backup
+ * Keys that must never reach the audit table. Credentials, secrets, backup
  * codes and session tokens all flow through the same mutation actions as
  * ordinary fields, so the snapshot is filtered by name rather than trusting
  * every caller to pre-sanitise. The pattern is intentionally broad: a false

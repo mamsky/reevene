@@ -33,6 +33,9 @@ vi.mock("@/lib/session", () => ({
   requireAdmin: vi.fn(async () => {
     throw new Error(REDIRECT);
   }),
+  requireSuperAdmin: vi.fn(async () => {
+    throw new Error(REDIRECT);
+  }),
   getSession: vi.fn(async () => null),
 }));
 
@@ -121,7 +124,6 @@ type Mutation = {
 const MUTATIONS: Mutation[] = [
   { module: "account", name: "changePassword", kind: "form" },
   { module: "account", name: "revokeAllSessions", kind: "bare" },
-  { module: "account", name: "resetTwoFactor", kind: "form" },
   { module: "banners", name: "createBanner", kind: "form" },
   { module: "banners", name: "updateBanner", kind: "form" },
   { module: "banners", name: "deleteBanner", kind: "form" },
@@ -131,6 +133,9 @@ const MUTATIONS: Mutation[] = [
   { module: "categories", name: "deleteCategory", kind: "form" },
   { module: "media", name: "deleteMediaEntry", kind: "form" },
   { module: "order-steps", name: "createStep", kind: "form" },
+  { module: "users", name: "createUserAccount", kind: "form" },
+  { module: "users", name: "updateUserAccount", kind: "form" },
+  { module: "users", name: "resetUserPassword", kind: "form" },
   { module: "order-steps", name: "updateStep", kind: "form" },
   { module: "order-steps", name: "deleteStep", kind: "form" },
   { module: "order-steps", name: "reorderSteps", kind: "form" },
@@ -276,6 +281,7 @@ const MODULES = {
   products: () => import("@/app/actions/products"),
   settings: () => import("@/app/actions/settings"),
   socials: () => import("@/app/actions/socials"),
+  users: () => import("@/app/actions/users"),
 } as const;
 
 async function loadModule(name: string): Promise<Record<string, ActionFn>> {

@@ -40,19 +40,6 @@ export function LoginForm({ next }: { next: string }) {
       return;
     }
 
-    // With 2FA enrolled the plugin deletes the session and returns a redirect
-    // marker instead of a session, so there is nowhere to go but the challenge.
-    const requiresTwoFactor =
-      data !== null &&
-      typeof data === "object" &&
-      "twoFactorRedirect" in data &&
-      Boolean(data.twoFactorRedirect);
-
-    if (requiresTwoFactor) {
-      router.push("/admin/2fa");
-      return;
-    }
-
     if (!data) {
       setError(GENERIC_ERROR);
       setPending(false);

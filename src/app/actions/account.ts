@@ -7,10 +7,7 @@ import { redirect } from "next/navigation";
 import { recordAudit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/session";
-import {
-  changePasswordSchema,
-  currentPasswordSchema,
-} from "@/lib/validation/auth";
+import { changePasswordSchema } from "@/lib/validation/auth";
 
 export type AccountActionState = {
   error?: string;
@@ -108,54 +105,6 @@ export async function revokeAllSessions(): Promise<AccountActionState> {
     entityType: "user",
     entityId: session.user.id,
   });
-
-  await clearSessionCookies();
-  redirect("/admin/login");
-}
-
-export async function resetTwoFactor(
-  _previous: AccountActionState,
-  formData: FormData,
-): Promise<AccountActionState> {
-  const session = await requireAdmin();
-
-  const parsed = currentPasswordSchema.safeParse({
-    currentPassword: formData.get("currentPassword"),
-  });
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
-  }
-
-  try {
-    await auth.api.disableTwoFactor({
-      body: { password: parsed.data.currentPassword },
-      headers: await headers(),
-    });
-  } catch (error: unknown) {
-    return {
-      error: messageFor(error, "Gagal mereset autentikasi dua faktor."),
-    };
-  }
-
-  await recordAudit({
-    action: "account.twofactor.reset",
-    entityType: "user",
-    entityId: session.user.id,
-  });
-
-  try {
-    await auth.api.revokeUserSessions({
-      body: { userId: session.user.id },
-      headers: await headers(),
-    });
-  } catch {
-    // Removing the authenticator is the security-critical half of this action
-    // and has already committed. If the session sweep fails, the admin is still
-    // forced to re-enrol on the next sign-in because twoFactorEnabled is now
-    // false, so failing the whole action would only leave them signed in with a
-    // stale challenge cookie.
-  }
 
   await clearSessionCookies();
   redirect("/admin/login");

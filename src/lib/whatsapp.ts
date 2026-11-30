@@ -1,55 +1,3 @@
-export type WhatsAppVars = {
-  brand: string;
-  product: string;
-  price: string;
-  url: string;
-  stock: string;
-  size: string;
-  qty: string;
-};
-
-const PLACEHOLDER = /\{(brand|product|price|url|stock|size|qty)\}/g;
-
-/**
- * Replaces the known placeholders and drops any other `{word}` the admin may
- * have typed, so an unknown placeholder can never leak into the chat message.
- */
-export function renderTemplate(template: string, vars: WhatsAppVars): string {
-  return template
-    .replace(PLACEHOLDER, (_match, key: keyof WhatsAppVars) => vars[key])
-    .replace(/\{[a-zA-Z0-9_-]*\}/g, "");
-}
-
-export type WhatsAppLinkInput = {
-  waNumber: string;
-  template: string;
-  brand: string;
-  product: string;
-  price: string;
-  url: string;
-  stock: string;
-  size: string;
-  qty: string;
-};
-
-/**
- * Builds a click-to-chat link. The number comes from the settings row, never
- * from an environment variable, so changing it in the CMS changes every link.
- */
-export function buildWhatsAppLink(input: WhatsAppLinkInput): string {
-  const message = renderTemplate(input.template, {
-    brand: input.brand,
-    product: input.product,
-    price: input.price,
-    url: input.url,
-    stock: input.stock,
-    size: input.size,
-    qty: input.qty,
-  });
-
-  return `https://wa.me/${input.waNumber}?text=${encodeURIComponent(message)}`;
-}
-
 export type CartMessageItem = {
   name: string;
   size: string;
@@ -57,10 +5,20 @@ export type CartMessageItem = {
   qty: number;
 };
 
+export const DEFAULT_MESSAGE_TEMPLATE = `Halo {brand}, saya mau pesan:
+
+{items}
+
+Subtotal: {subtotal}
+
+Apakah stoknya masih tersedia?
+Terima kasih.`;
+
 export type CartMessageInput = {
   brand: string;
   items: CartMessageItem[];
   subtotal: string;
+  template: string;
 };
 
 /** Product names may contain newlines, which would forge extra order lines. */
@@ -68,22 +26,26 @@ function singleLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-/** The admin template describes one product, so a multi-product order needs its own layout. */
+/**
+ * One template serves both flows: a product page sends a single item, the cart
+ * sends the whole list. Unknown braces are dropped so nothing leaks into the
+ * chat message.
+ */
 export function buildCartMessage(input: CartMessageInput): string {
-  const lines = input.items.map((item, index) => {
-    const position = index + 1;
-    const size = singleLine(item.size);
+  const items = input.items
+    .map((item, index) => {
+      const position = index + 1;
+      const size = singleLine(item.size);
 
-    return `${position}. ${singleLine(item.name)}\n   Ukuran: ${size}\n   ${item.qty} x ${item.price}`;
-  });
+      return `${position}. ${singleLine(item.name)}\n   Ukuran: ${size}\n   ${item.qty} x ${item.price}`;
+    })
+    .join("\n");
 
-  return [
-    `Halo ${input.brand}, saya mau pesan:`,
-    "",
-    ...lines,
-    "",
-    `Subtotal: ${input.subtotal}`,
-  ].join("\n");
+  return input.template
+    .replaceAll("{brand}", input.brand)
+    .replaceAll("{items}", items)
+    .replaceAll("{subtotal}", input.subtotal)
+    .replace(/\{[a-zA-Z0-9_-]*\}/g, "");
 }
 
 export type CartLinkInput = CartMessageInput & { waNumber: string };

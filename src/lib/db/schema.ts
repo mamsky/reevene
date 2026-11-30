@@ -49,11 +49,12 @@ export const user = mysqlTable(
     image: text("image"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
-    role: mysqlEnum("role", ["user", "admin"]).notNull().default("user"),
+    role: mysqlEnum("role", ["user", "admin", "super_admin"])
+      .notNull()
+      .default("user"),
     banned: boolean("banned").notNull().default(false),
     banReason: text("banReason"),
     banExpires: timestamp("banExpires"),
-    twoFactorEnabled: boolean("twoFactorEnabled").notNull().default(false),
   },
   (t) => [uniqueIndex("user_email_unique").on(t.email)],
 );
@@ -124,33 +125,6 @@ export const verification = mysqlTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
-
-export const twoFactor = mysqlTable(
-  "twoFactor",
-  {
-    id: id(),
-    secret: text("secret").notNull(),
-    backupCodes: text("backupCodes").notNull(),
-    userId: varchar("userId", { length: 36 }).notNull(),
-    // Declared by the twoFactor plugin (dist/plugins/two-factor/schema.mjs).
-    // `verified` gates "TOTP already enabled"; the other two back the
-    // brute-force lockout in verify-two-factor.mjs. Omitting them makes a
-    // wrong TOTP code fail with "unknown column" instead of a 429.
-    verified: boolean("verified").notNull().default(true),
-    failedVerificationCount: int("failedVerificationCount").notNull().default(0),
-    lockedUntil: timestamp("lockedUntil"),
-  },
-  (t) => [
-    index("twoFactor_userId_idx").on(t.userId),
-    foreignKey({
-      columns: [t.userId],
-      foreignColumns: [user.id],
-      name: "twoFactor_userId_fk",
-    })
-      .onDelete("cascade")
-      .onUpdate("cascade"),
-  ],
 );
 
 /**
@@ -359,6 +333,7 @@ export const siteSettings = mysqlTable(
     mapsEmbedUrl: varchar("mapsEmbedUrl", { length: 1000 }),
     email: varchar("email", { length: 255 }),
     phoneDisplay: varchar("phoneDisplay", { length: 50 }),
+    openingHours: varchar("openingHours", { length: 120 }),
     seoTitle: varchar("seoTitle", { length: 200 }).notNull(),
     seoDescription: varchar("seoDescription", { length: 300 }).notNull(),
     createdAt: createdAt(),
@@ -407,8 +382,6 @@ export type Account = typeof account.$inferSelect;
 export type NewAccount = typeof account.$inferInsert;
 export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
-export type TwoFactor = typeof twoFactor.$inferSelect;
-export type NewTwoFactor = typeof twoFactor.$inferInsert;
 export type RateLimit = typeof rateLimit.$inferSelect;
 export type NewRateLimit = typeof rateLimit.$inferInsert;
 export type Category = typeof categories.$inferSelect;

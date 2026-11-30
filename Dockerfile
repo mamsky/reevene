@@ -9,8 +9,6 @@
 # Compile mode only bundles, never executes application modules, so it needs no
 # environment at all. The trade-off is that every route is dynamic at runtime;
 # `revalidate` values still apply once the server is running.
-#
-# There is no `public/` directory in this repository, so no COPY for it.
 
 FROM node:22-alpine AS base
 RUN apk add --no-cache libc6-compat
@@ -63,6 +61,13 @@ RUN addgroup -g 1001 -S nodejs \
 # renders unstyled and client chunks 404.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# `public/` is also absent from `.next/standalone` — Next copies it next to
+# `server.js` only during a full build, and this image is built in compile mode.
+# Without this line `public-header.tsx`'s `/logo.png` fallback (used whenever
+# `siteSettings.logoKey` is empty, which the seed leaves it) returns 404 and the
+# storefront header renders a broken image.
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 # The migration entry point runs inside this image, so the SQL it reads and the
 # bundled migrator must be present. `.next/standalone` contains neither.

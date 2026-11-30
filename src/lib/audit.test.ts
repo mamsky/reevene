@@ -62,12 +62,12 @@ describe("recordAudit", () => {
     expect(row.afterJson).toMatchObject({ name: "w" });
   });
 
-  it("drops secrets, tokens and backup codes at any depth", async () => {
+  it("drops secrets and tokens at any depth", async () => {
     reset();
 
     await recordAudit({
-      action: "auth.twofactor",
-      entityType: "twoFactor",
+      action: "account.credentials.rotate",
+      entityType: "account",
       before: {
         secret: "JBSWY3DPEHPK3PXP",
         nested: { backupCodes: ["aaaa-bbbb"], keep: "visible" },

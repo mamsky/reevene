@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Inline paths keep the page dependency-free; an unknown platform falls back to a letter. */
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-lg font-semibold tracking-tight text-neutral-900">
+    <h2 id={id} className="text-lg font-semibold tracking-tight text-brand-ink">
       {children}
     </h2>
   );
@@ -47,17 +47,17 @@ export default async function ContactPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
-      <h1 data-testid="contact-heading" className="text-2xl font-semibold tracking-tight text-neutral-900">
+      <h1 data-testid="contact-heading" className="text-2xl font-semibold tracking-tight text-brand-ink">
         Hubungi {brand}
       </h1>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600">
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-brand-ink-soft">
         Punya pertanyaan soal produk atau pesanan? Hubungi kami lewat WhatsApp, email, atau telepon.
       </p>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="kontak-info">
           <SectionHeading id="kontak-info">Informasi kontak</SectionHeading>
-          <ul data-testid="contact-info" className="mt-4 flex flex-col gap-3 text-sm text-neutral-700">
+          <ul data-testid="contact-info" className="mt-4 flex flex-col gap-3 text-sm text-brand-ink-soft">
             {settings.addressLine ? (
               <li data-testid="contact-address" className="leading-relaxed">
                 {settings.addressLine}
@@ -68,7 +68,7 @@ export default async function ContactPage() {
                 <a
                   data-testid="contact-email"
                   href={`mailto:${settings.email}`}
-                  className="underline underline-offset-2 hover:text-neutral-900"
+                  className="underline underline-offset-2 hover:text-brand-ink"
                 >
                   {settings.email}
                 </a>
@@ -79,14 +79,17 @@ export default async function ContactPage() {
                 <a
                   data-testid="contact-phone"
                   href={phone}
-                  className="underline underline-offset-2 hover:text-neutral-900"
+                  className="underline underline-offset-2 hover:text-brand-ink"
                 >
                   {settings.phoneDisplay}
                 </a>
               </li>
             ) : null}
-            {!settings.addressLine && !settings.email && !settings.phoneDisplay ? (
-              <li data-testid="contact-info-empty" className="text-neutral-500">
+            {settings.openingHours ? (
+              <li data-testid="contact-hours">{settings.openingHours}</li>
+            ) : null}
+            {!settings.addressLine && !settings.email && !settings.phoneDisplay && !settings.openingHours ? (
+              <li data-testid="contact-info-empty" className="text-brand-ink-soft/80">
                 Belum ada kontak yang ditambahkan.
               </li>
             ) : null}
@@ -105,7 +108,7 @@ export default async function ContactPage() {
                       aria-label={social.label}
                       title={social.label}
                       data-testid="contact-social"
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-300 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900"
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-gold/60 text-brand-ink-soft hover:border-brand-orange hover:bg-brand-cream hover:text-brand-ink"
                     >
                       <SocialIcon platform={social.platform} />
                     </a>
@@ -129,7 +132,7 @@ export default async function ContactPage() {
       {mapUrl ? (
         <section aria-labelledby="kontak-peta" className="mt-12">
           <SectionHeading id="kontak-peta">Lokasi</SectionHeading>
-          <div className="mt-4 overflow-hidden rounded-xl border border-neutral-200">
+          <div className="mt-4 overflow-hidden rounded-xl border border-brand-gold/40">
             <iframe
               data-testid="contact-map"
               src={mapUrl}

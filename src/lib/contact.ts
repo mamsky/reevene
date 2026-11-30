@@ -37,10 +37,15 @@ export function buildContactMessage(input: ContactMessageInput): string {
 /**
  * The embed URL is admin-controlled and rendered into an `src`, so it is
  * validated against an allowlist instead of being trusted: https only, a
- * google.<tld> host, and the `/maps/embed` path.
+ * google.<tld> host, and one of the two shapes Google actually serves inside
+ * an iframe — the `/maps/embed?pb=` snippet or the legacy
+ * `/maps?q=...&output=embed` form. A plain share link (`/maps/place/...`) is
+ * refused because Google sends X-Frame-Options for it and the frame stays
+ * blank.
  */
 const MAPS_HOST = /^(?:www\.)?google\.[a-z]{2,}(?:\.[a-z]{2,})?$/;
-const MAPS_PATH = "/maps/embed";
+const MAPS_EMBED_PATH = "/maps/embed";
+const MAPS_LEGACY_PATH = "/maps";
 const CONTROL_OR_SPACE = /[\u0000-\u0020\u007f]/;
 
 export function isSafeMapsEmbedUrl(value: string | null | undefined): value is string {
@@ -58,7 +63,24 @@ export function isSafeMapsEmbedUrl(value: string | null | undefined): value is s
   if (parsed.protocol !== "https:") return false;
   if (!MAPS_HOST.test(parsed.hostname)) return false;
 
-  return parsed.pathname.startsWith(MAPS_PATH);
+  if (parsed.pathname.startsWith(MAPS_EMBED_PATH)) return true;
+
+  return parsed.pathname === MAPS_LEGACY_PATH && parsed.searchParams.get("output") === "embed";
+}
+
+/**
+ * Admins copy the whole `<iframe …>` snippet from Google Maps far more often
+ * than they copy just its `src`, and a pasted tag is full of spaces that the
+ * guard above rejects. Accept both: pull the src out of a tag, decode the
+ * `&amp;` that HTML attributes carry, and strip wrapping quotes.
+ */
+export function normalizeMapsEmbedInput(value: string): string {
+  const raw = value.trim();
+  const extracted = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(raw)?.[1];
+
+  if (extracted) return extracted.replace(/&amp;/g, "&").trim();
+
+  return raw.replace(/^["']|["']$/g, "").trim();
 }
 
 /** Display text stays human-formatted; only the href is reduced to dialable characters. */
