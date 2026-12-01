@@ -173,6 +173,16 @@ export const products = mysqlTable(
     description: text("description").notNull(),
     /** Price in whole Rupiah. IDR has no minor unit in practice. */
     price: int("price", { unsigned: true }).notNull(),
+    /**
+     * Discount on top of `price`. `discountType` decides how `discountValue` is
+     * read: `percent` = 1..100 percent off, `amount` = whole Rupiah off,
+     * `none` = no discount (value forced to 0). Storing the type separately lets
+     * an admin flip between "20%" and "Rp 20.000" without retyping a number.
+     */
+    discountType: mysqlEnum("discountType", ["none", "percent", "amount"])
+      .notNull()
+      .default("none"),
+    discountValue: int("discountValue", { unsigned: true }).notNull().default(0),
     stock: int("stock", { unsigned: true }).notNull().default(0),
     categoryId: varchar("categoryId", { length: 36 }),
     isFeatured: boolean("isFeatured").notNull().default(false),

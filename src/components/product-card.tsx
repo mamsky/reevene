@@ -1,12 +1,16 @@
 import Link from "next/link";
 
 import { CardPurchase } from "@/components/card-purchase";
-import { formatRupiah } from "@/lib/format";
+import { PriceTag } from "@/components/price-tag";
+import { effectivePrice, type DiscountType } from "@/lib/discount";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
 import { resolveSizeOptions, totalStockOf, type SizeOption } from "@/lib/size-options";
 import type { Product, ProductImage } from "@/lib/db/schema";
 
-export type ProductCardData = Pick<Product, "name" | "slug" | "price" | "stock">;
+export type ProductCardData = Pick<Product, "name" | "slug" | "price" | "stock"> & {
+  discountType?: DiscountType;
+  discountValue?: number;
+};
 
 export type ProductCardProps = {
   product: ProductCardData;
@@ -46,6 +50,12 @@ function ProductImage({ image }: { image: ProductCardProps["image"] }) {
 export function ProductCard({ product, image = null, sizes = [] }: ProductCardProps) {
   const totalStock = totalStockOf(resolveSizeOptions(sizes, product.stock));
   const soldOut = totalStock === 0;
+  const discountFields = {
+    price: product.price,
+    discountType: product.discountType ?? "none",
+    discountValue: product.discountValue ?? 0,
+  };
+  const payable = effectivePrice(discountFields);
 
   return (
     <article
@@ -66,7 +76,7 @@ export function ProductCard({ product, image = null, sizes = [] }: ProductCardPr
           {product.name}
         </Link>
 
-        <p className="text-sm font-semibold text-brand-ink">{formatRupiah(product.price)}</p>
+        <PriceTag {...discountFields} className="text-sm" />
 
         <p
           data-testid={soldOut ? "stock-badge-out" : "stock-badge-in"}
@@ -80,7 +90,7 @@ export function ProductCard({ product, image = null, sizes = [] }: ProductCardPr
         <CardPurchase
           slug={product.slug}
           name={product.name}
-          price={product.price}
+          price={payable}
           sizes={sizes}
           fallbackStock={product.stock}
           className="mt-1"

@@ -11,6 +11,7 @@ import {
   type ProductFieldErrors,
 } from "@/app/actions/product-state";
 import { compressImageFile } from "@/lib/compress-image";
+import { type DiscountType, discountAmount, effectivePrice, validateDiscountInput } from "@/lib/discount";
 import { formatRupiah } from "@/lib/format";
 
 type CategoryOption = { id: string; name: string };
@@ -31,6 +32,8 @@ export type ProductFormProduct = {
   slug: string;
   description: string;
   price: number;
+  discountType: DiscountType;
+  discountValue: number;
   stock: number;
   categoryId: string | null;
   isFeatured: boolean;
@@ -97,6 +100,8 @@ export function ProductForm(props: Props) {
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugLocked, setSlugLocked] = useState(editing);
   const [price, setPrice] = useState(String(initial?.price ?? 0));
+  const [discountType, setDiscountType] = useState<DiscountType>(initial?.discountType ?? "none");
+  const [discountValue, setDiscountValue] = useState(String(initial?.discountValue ?? 0));
   const [description, setDescription] = useState(initial?.description ?? "");
   const [tab, setTab] = useState<"tulis" | "pratinjau">("tulis");
   const [gallery, setGallery] = useState<GalleryItem[]>(() => {
@@ -120,15 +125,34 @@ export function ProductForm(props: Props) {
     })),
   );
 
-  const pricePreview = useMemo(() => {
+  const parsedPrice = useMemo(() => {
     const parsed = Number(price);
-    if (!Number.isFinite(parsed) || parsed < 0) return null;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }, [price]);
+
+  const parsedDiscountValue = useMemo(() => {
+    const parsed = Number(discountValue);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }, [discountValue]);
+
+  const pricePreview = useMemo(() => {
+    if (parsedPrice === null) return null;
     try {
-      return formatRupiah(parsed);
+      return formatRupiah(parsedPrice);
     } catch {
       return null;
     }
-  }, [price]);
+  }, [parsedPrice]);
+
+  const discountPreview = useMemo(() => {
+    if (parsedPrice === null || discountType === "none") return null;
+    const fields = { price: parsedPrice, discountType, discountValue: parsedDiscountValue };
+    return {
+      problem: validateDiscountInput(fields),
+      amount: discountAmount(fields),
+      final: effectivePrice(fields),
+    };
+  }, [parsedPrice, discountType, parsedDiscountValue]);
 
   const errors = state.status === "error" ? state.fieldErrors : undefined;
 
@@ -344,6 +368,54 @@ export function ProductForm(props: Props) {
             </p>
             <FieldError errors={errors} field="price" />
           </div>
+
+          <div>
+            <label htmlFor="product-discountType" className="block text-sm font-medium text-neutral-700">
+              Diskon
+            </label>
+            <select
+              id="product-discountType"
+              name="discountType"
+              value={discountType}
+              onChange={(event) => setDiscountType(event.target.value as DiscountType)}
+              className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+            >
+              <option value="none">Tanpa diskon</option>
+              <option value="percent">Persen (%)</option>
+              <option value="amount">Nominal (Rp)</option>
+            </select>
+            <FieldError errors={errors} field="discountType" />
+          </div>
+
+          {discountType === "none" ? null : (
+            <div>
+              <label htmlFor="product-discountValue" className="block text-sm font-medium text-neutral-700">
+                {discountType === "percent" ? "Besar diskon (%)" : "Potongan harga (Rupiah)"}
+              </label>
+              <input
+                id="product-discountValue"
+                name="discountValue"
+                type="number"
+                min={1}
+                step={1}
+                max={discountType === "percent" ? 100 : parsedPrice ?? undefined}
+                value={discountValue}
+                onChange={(event) => setDiscountValue(event.target.value)}
+                placeholder={discountType === "percent" ? "20" : "25000"}
+                className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+              />
+              <p
+                data-testid="discount-preview"
+                className={`mt-1 text-xs ${discountPreview?.problem ? "text-red-700" : "text-neutral-600"}`}
+              >
+                {discountPreview === null
+                  ? "Pilih jenis diskon lebih dulu"
+                  : discountPreview.problem ??
+                    `Hemat ${formatRupiah(discountPreview.amount)} — harga akhir ${formatRupiah(discountPreview.final)}`}
+              </p>
+              <FieldError errors={errors} field="discountValue" />
+            </div>
+          )}
 
           <div className="sm:col-span-2">
             <div className="flex items-center justify-between">

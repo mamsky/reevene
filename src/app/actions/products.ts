@@ -11,7 +11,7 @@ import { categories, productImages, products, productVariants } from "@/lib/db/s
 import { deleteMedia } from "@/lib/media";
 import { requireAdmin } from "@/lib/session";
 import { processUpload, UploadError } from "@/lib/upload";
-import { productSchema, productVariantListSchema } from "@/lib/validation/product";
+import { productCreateSchema, productVariantListSchema } from "@/lib/validation/product";
 import { readId } from "@/lib/validation/shared";
 
 import type {
@@ -123,6 +123,16 @@ function totalStock(sizes: { stock: number }[]): number {
   return sizes.reduce((sum, item) => sum + item.stock, 0);
 }
 
+/** A `none` type resolves to value 0 so switching type back clears the stale number. */
+function parseDiscount(formData: FormData): { discountType: string; discountValue: number } {
+  const rawType = String(formData.get("discountType") ?? "none").trim();
+  const rawValue = String(formData.get("discountValue") ?? "").trim();
+  if (rawType === "none" || rawValue === "") {
+    return { discountType: rawType === "" ? "none" : rawType, discountValue: 0 };
+  }
+  return { discountType: rawType, discountValue: Number(rawValue) };
+}
+
 function revalidateProductSurfaces(slug?: string): void {
   revalidatePath("/admin/produk");
   revalidatePath("/admin/sampah");
@@ -157,6 +167,7 @@ export async function createProduct(
   const rawPrice = String(formData.get("price") ?? "").trim();
   const rawStock = String(formData.get("stock") ?? "").trim();
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+  const discount = parseDiscount(formData);
 
   // Sizes own the stock when any are given: the base stock input is not even
   // rendered then, so requiring it would reject every sized product.
@@ -172,11 +183,13 @@ export async function createProduct(
     return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
   }
 
-  const parsed = productSchema.safeParse({
+  const parsed = productCreateSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description") ?? "",
     price: Number(rawPrice),
+    discountType: discount.discountType,
+    discountValue: discount.discountValue,
     stock: variants.sizes.length > 0 ? totalStock(variants.sizes) : Number(rawStock),
     categoryId: rawCategory === "" ? null : rawCategory,
     isFeatured: formData.get("isFeatured") ?? false,
@@ -210,6 +223,8 @@ export async function createProduct(
         slug: parsed.data.slug,
         description: parsed.data.description,
         price: parsed.data.price,
+        discountType: parsed.data.discountType,
+        discountValue: parsed.data.discountValue,
         stock: parsed.data.stock,
         categoryId: parsed.data.categoryId,
         isFeatured: parsed.data.isFeatured,
@@ -261,6 +276,8 @@ export async function createProduct(
       name: parsed.data.name,
       slug: parsed.data.slug,
       price: parsed.data.price,
+      discountType: parsed.data.discountType,
+      discountValue: parsed.data.discountValue,
       stock: parsed.data.stock,
       categoryId: parsed.data.categoryId,
       isFeatured: parsed.data.isFeatured,
@@ -303,6 +320,7 @@ export async function updateProduct(
   const rawPrice = String(formData.get("price") ?? "").trim();
   const rawStock = String(formData.get("stock") ?? "").trim();
   const rawCategory = String(formData.get("categoryId") ?? "").trim();
+  const discount = parseDiscount(formData);
 
   // Sizes own the stock when any are given: the base stock input is not even
   // rendered then, so requiring it would reject every sized product.
@@ -323,11 +341,13 @@ export async function updateProduct(
     return { status: "error", message: "Periksa kembali data produk.", fieldErrors: preErrors };
   }
 
-  const parsed = productSchema.safeParse({
+  const parsed = productCreateSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description") ?? "",
     price: Number(rawPrice),
+    discountType: discount.discountType,
+    discountValue: discount.discountValue,
     stock: variants.sizes.length > 0 ? totalStock(variants.sizes) : Number(rawStock),
     categoryId: rawCategory === "" ? null : rawCategory,
     isFeatured: formData.get("isFeatured") ?? false,
@@ -385,6 +405,8 @@ export async function updateProduct(
           slug: parsed.data.slug,
           description: parsed.data.description,
           price: parsed.data.price,
+          discountType: parsed.data.discountType,
+          discountValue: parsed.data.discountValue,
           stock: parsed.data.stock,
           categoryId: parsed.data.categoryId,
           isFeatured: parsed.data.isFeatured,
@@ -468,6 +490,8 @@ export async function updateProduct(
       name: before.name,
       slug: before.slug,
       price: before.price,
+      discountType: before.discountType,
+      discountValue: before.discountValue,
       stock: before.stock,
       categoryId: before.categoryId,
       isFeatured: before.isFeatured,
@@ -480,6 +504,8 @@ export async function updateProduct(
       name: parsed.data.name,
       slug: parsed.data.slug,
       price: parsed.data.price,
+      discountType: parsed.data.discountType,
+      discountValue: parsed.data.discountValue,
       stock: parsed.data.stock,
       categoryId: parsed.data.categoryId,
       isFeatured: parsed.data.isFeatured,
@@ -694,6 +720,8 @@ export async function listProducts(params: {
       name: products.name,
       slug: products.slug,
       price: products.price,
+      discountType: products.discountType,
+      discountValue: products.discountValue,
       stock: products.stock,
       isActive: products.isActive,
       isFeatured: products.isFeatured,

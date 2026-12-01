@@ -5,6 +5,7 @@
  * export async functions, so types, constants and sync helpers cannot live there.
  */
 import { slugify } from "@/lib/slug";
+import type { DiscountType } from "@/lib/discount";
 
 export const MAX_PRODUCT_IMAGES = 8;
 
@@ -15,6 +16,8 @@ export type ProductFieldKey =
   | "slug"
   | "description"
   | "price"
+  | "discountType"
+  | "discountValue"
   | "stock"
   | "categoryId"
   | "sortOrder"
@@ -70,6 +73,8 @@ export type ProductListRow = {
   name: string;
   slug: string;
   price: number;
+  discountType: DiscountType;
+  discountValue: number;
   stock: number;
   isActive: boolean;
   isFeatured: boolean;

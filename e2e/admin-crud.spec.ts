@@ -13,6 +13,9 @@ const INITIAL_PRICE = 111_000;
 const UPDATED_PRICE = 222_000;
 const SIZED_NAME = `E2E Kaos Ukuran ${RUN_ID}`;
 const SIZED_SLUG = `e2e-kaos-ukuran-${RUN_ID}`;
+const DISCOUNT_NAME = `E2E Diskon ${RUN_ID}`;
+const DISCOUNT_SLUG = `e2e-diskon-${RUN_ID}`;
+const DISCOUNT_PRICE = 200_000;
 
 async function openProductAdmin(page: Page): Promise<void> {
   await page.goto("/admin/produk", { waitUntil: "domcontentloaded" });
@@ -177,5 +180,83 @@ test.describe("admin product sizes", () => {
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByTestId(`delete-product-${SIZED_SLUG}`).click();
     await expect(page.getByTestId(`product-row-${SIZED_SLUG}`)).toHaveCount(0, { timeout: 30_000 });
+  });
+});
+
+test.describe("admin product discount", () => {
+  test("a percentage discount lowers the price on the public page", async ({ page }) => {
+    await loginAsAdmin(page);
+    await openProductAdmin(page);
+    await page.getByTestId("open-create-product").click();
+
+    await expect(page.getByTestId("product-form")).toBeVisible();
+    await page.locator("#product-name").fill(DISCOUNT_NAME);
+    await page.locator("#product-price").fill(String(DISCOUNT_PRICE));
+
+    await page.locator("#product-discountType").selectOption("percent");
+    await page.locator("#product-discountValue").fill("25");
+    await expect(page.getByTestId("discount-preview")).toContainText("Rp 150.000");
+
+    await page.locator("#product-stock").fill("4");
+    await page.getByTestId("gallery-input").setInputFiles({
+      name: "diskon.png",
+      mimeType: "image/png",
+      buffer: onePixelPng(),
+    });
+    await expect(page.getByTestId("gallery-item-0")).toBeVisible();
+
+    await page.getByTestId("product-submit").click();
+    await expect(page.getByTestId("product-modal")).toBeHidden({ timeout: 60_000 });
+    await expect(page.getByTestId(`product-row-${DISCOUNT_SLUG}`)).toBeVisible({ timeout: 30_000 });
+
+    await test.step("the public page shows both prices", async () => {
+      await page.goto(`/produk/${DISCOUNT_SLUG}`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(DISCOUNT_NAME);
+      await expect(page.getByTestId("price-final")).toHaveText("Rp 150.000");
+      await expect(page.getByTestId("price-original")).toHaveText("Rp 200.000");
+      await expect(page.getByTestId("discount-badge")).toContainText("25%");
+    });
+
+    await test.step("structured data advertises the payable price", async () => {
+      const jsonLd = await page.getByTestId("product-jsonld").textContent();
+      expect(JSON.parse(jsonLd ?? "{}").offers.price).toBe(150_000);
+    });
+
+    await test.step("the home page promotes it in the discount section", async () => {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      const section = page.getByTestId("discount-section");
+      await expect(section).toBeVisible({ timeout: 30_000 });
+      await expect(section.getByRole("link", { name: DISCOUNT_NAME })).toBeVisible();
+
+      await page.getByTestId("discount-see-all").click();
+      await page.waitForURL(/diskon=1/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Produk Diskon");
+      await expect(page.getByTestId("product-list")).toContainText(DISCOUNT_NAME);
+    });
+
+    await test.step("the edit modal restores the saved discount", async () => {
+      await openProductAdmin(page);
+      await page.getByTestId(`edit-product-${DISCOUNT_SLUG}`).click();
+      await expect(page.getByTestId("product-form")).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator("#product-discountType")).toHaveValue("percent");
+      await expect(page.locator("#product-discountValue")).toHaveValue("25");
+    });
+
+    await test.step("switching the discount off clears it", async () => {
+      await page.locator("#product-discountType").selectOption("none");
+      await page.getByTestId("product-submit").click();
+      await expect(page.getByTestId("product-modal")).toBeHidden({ timeout: 60_000 });
+
+      await page.goto(`/produk/${DISCOUNT_SLUG}`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("price-final")).toHaveText("Rp 200.000");
+      await expect(page.getByTestId("price-original")).toHaveCount(0);
+    });
+
+    await test.step("clean up", async () => {
+      await openProductAdmin(page);
+      page.once("dialog", (dialog) => void dialog.accept());
+      await page.getByTestId(`delete-product-${DISCOUNT_SLUG}`).click();
+      await expect(page.getByTestId(`product-row-${DISCOUNT_SLUG}`)).toHaveCount(0, { timeout: 30_000 });
+    });
   });
 });

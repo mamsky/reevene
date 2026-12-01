@@ -6,11 +6,12 @@ import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { env } from "@/env";
 import { ProductCard } from "@/components/product-card";
 import { ProductGallery } from "@/components/product-gallery";
+import { PriceTag } from "@/components/price-tag";
 import { ProductPurchase } from "@/components/product-purchase";
 import { db } from "@/lib/db";
 import { loadSizeOptionsByProduct } from "@/lib/product-sizes";
 import { categories, productImages, products, productVariants } from "@/lib/db/schema";
-import { formatRupiah } from "@/lib/format";
+import { effectivePrice } from "@/lib/discount";
 import { mediaUrl, smallMediaUrl } from "@/lib/media";
 import { renderMarkdown } from "@/lib/markdown";
 import {
@@ -115,6 +116,11 @@ export default async function ProductDetailPage({ params }: PageProps) {
 
   const totalStock = sizes.length > 0 ? sizes.reduce((sum, item) => sum + item.stock, 0) : product.stock;
   const soldOut = totalStock === 0;
+  const payablePrice = effectivePrice({
+    price: product.price,
+    discountType: product.discountType,
+    discountValue: product.discountValue,
+  });
 
   const related = product.categoryId
     ? await db
@@ -123,6 +129,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
           name: products.name,
           slug: products.slug,
           price: products.price,
+          discountType: products.discountType,
+          discountValue: products.discountValue,
           stock: products.stock,
         })
         .from(products)
@@ -153,7 +161,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     name: product.name,
     slug: product.slug,
     description: product.description,
-    price: product.price,
+    price: payablePrice,
     stock: product.stock,
     imageUrls: images.map((image) => `${env.APP_URL}${mediaUrl(image.storageKey)}`),
     baseUrl: env.APP_URL,
@@ -200,7 +208,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
             <h1 className="text-2xl font-semibold tracking-tight text-brand-ink">
               {product.name}
             </h1>
-            <p className="text-2xl font-semibold text-brand-ink">{formatRupiah(product.price)}</p>
+            <PriceTag
+              price={product.price}
+              discountType={product.discountType}
+              discountValue={product.discountValue}
+              className="text-2xl"
+            />
             <p
               data-testid={soldOut ? "stock-badge-out" : "stock-badge-in"}
               className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
@@ -214,7 +227,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
           <ProductPurchase
             slug={product.slug}
             name={product.name}
-            price={product.price}
+            price={payablePrice}
             sizes={sizes}
             fallbackStock={product.stock}
             brandName={settings.brandName}

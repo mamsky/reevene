@@ -449,6 +449,9 @@ async function main(): Promise<void> {
         categorySlug: "aksesori",
         isFeatured: false,
         sortOrder: 4,
+        // Keeps the home page's "Produk Diskon" section populated on a fresh install.
+        discountType: "percent" as const,
+        discountValue: 15,
         sizes: [{ size: "All size", stock: 18 }],
       },
       {
@@ -501,6 +504,8 @@ async function main(): Promise<void> {
               isFeatured: row.isFeatured,
               isActive: true,
               sortOrder: row.sortOrder,
+              discountType: row.discountType ?? "none",
+              discountValue: row.discountValue ?? 0,
             })
             .onDuplicateKeyUpdate({ set: { slug: row.slug } });
 

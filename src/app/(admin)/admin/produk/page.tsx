@@ -14,6 +14,7 @@ import {
 } from "@/app/actions/product-state";
 import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { ProductModals } from "@/components/admin/product-modals";
+import { discountLabel, effectivePrice, hasDiscount } from "@/lib/discount";
 import { formatDateTimeId, formatRupiah } from "@/lib/format";
 import { requireAdmin } from "@/lib/session";
 
@@ -57,6 +58,8 @@ async function loadProductForModal(productId: string) {
       slug: found.product.slug,
       description: found.product.description,
       price: found.product.price,
+      discountType: found.product.discountType,
+      discountValue: found.product.discountValue,
       stock: found.product.stock,
       categoryId: found.product.categoryId,
       isFeatured: found.product.isFeatured,
@@ -255,7 +258,19 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                   </td>
                   <td className="px-3 py-2 text-neutral-700">{row.categoryName ?? "—"}</td>
                   <td className="px-3 py-2 tabular-nums text-neutral-800">
-                    {formatRupiah(row.price)}
+                    {hasDiscount(row) ? (
+                      <span className="flex flex-col">
+                        <span className="font-semibold">{formatRupiah(effectivePrice(row))}</span>
+                        <span className="text-xs text-neutral-500 line-through">
+                          {formatRupiah(row.price)}
+                        </span>
+                        <span className="mt-0.5 w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900">
+                          -{discountLabel(row)}
+                        </span>
+                      </span>
+                    ) : (
+                      formatRupiah(row.price)
+                    )}
                   </td>
                   <td className="px-3 py-2 tabular-nums text-neutral-800">{row.stock}</td>
                   <td className="px-3 py-2">

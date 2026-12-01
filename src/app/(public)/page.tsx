@@ -1,17 +1,19 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, ne } from "drizzle-orm";
 
-import { ProductCard } from "@/components/product-card";
+import { ProductCard, type ProductCardData, type ProductCardProps } from "@/components/product-card";
 import { db } from "@/lib/db";
 import { loadSizeOptionsByProduct } from "@/lib/product-sizes";
 import { banners, productImages, products } from "@/lib/db/schema";
 import { mediaUrl } from "@/lib/media";
 import { getSiteSettings } from "@/lib/settings";
+import type { SizeOption } from "@/lib/size-options";
 
 export const revalidate = 60;
 
 const FEATURED_LIMIT = 8;
+const DISCOUNT_LIMIT = 8;
 const CATALOG_LIMIT = 12;
 
 const PRODUCT_COLUMNS = {
@@ -19,6 +21,8 @@ const PRODUCT_COLUMNS = {
   name: products.name,
   slug: products.slug,
   price: products.price,
+  discountType: products.discountType,
+  discountValue: products.discountValue,
   stock: products.stock,
 };
 
@@ -42,6 +46,15 @@ function productQuery() {
 const visible = () => and(eq(products.isActive, true), isNull(products.deletedAt));
 const order = () => [asc(products.sortOrder), desc(products.updatedAt)] as const;
 
+/**
+ * A discount row only counts when both halves say so: the type names the kind of
+ * discount and the value has to be positive. Storing them separately means a
+ * product whose discount was switched off can keep a stale value, so checking
+ * only one column would surface a product that shows no discount at all.
+ */
+const discounted = () =>
+  and(visible(), ne(products.discountType, "none"), gt(products.discountValue, 0));
+
 export async function generateMetadata() {
   const settings = await getSiteSettings();
 
@@ -53,12 +66,42 @@ export async function generateMetadata() {
   };
 }
 
-function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
+function SectionHeading({
+  id,
+  children,
+  action,
+}: {
+  id: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="mb-4 flex items-baseline justify-between gap-4">
       <h2 id={id} className="text-lg font-semibold tracking-tight text-brand-ink">
         {children}
       </h2>
+      {action}
+    </div>
+  );
+}
+
+function ProductGrid({
+  rows,
+  sizeOptions,
+}: {
+  rows: { product: ProductCardData & { id: string }; image: ProductCardProps["image"] }[];
+  sizeOptions: Map<string, SizeOption[]>;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {rows.map(({ product, image }) => (
+        <ProductCard
+          key={product.slug}
+          product={product}
+          image={image}
+          sizes={sizeOptions.get(product.id) ?? []}
+        />
+      ))}
     </div>
   );
 }
@@ -113,7 +156,7 @@ function BannerSection({ items }: { items: (typeof banners.$inferSelect)[] }) {
 }
 
 export default async function HomePage() {
-  const [settings, bannerRows, featuredRows, catalogRows] = await Promise.all([
+  const [settings, bannerRows, featuredRows, discountRows, catalogRows] = await Promise.all([
     getSiteSettings(),
     db
       .select()
@@ -125,6 +168,10 @@ export default async function HomePage() {
       .orderBy(...order())
       .limit(FEATURED_LIMIT),
     productQuery()
+      .where(discounted())
+      .orderBy(...order())
+      .limit(DISCOUNT_LIMIT),
+    productQuery()
       .where(visible())
       .orderBy(...order())
       .limit(CATALOG_LIMIT),
@@ -132,9 +179,11 @@ export default async function HomePage() {
 
   const catalogEmpty = catalogRows.length === 0;
 
-  const sizeOptions = await loadSizeOptionsByProduct(
-    [...featuredRows, ...catalogRows].map(({ product }) => product.id),
-  );
+  const sizeOptions = await loadSizeOptionsByProduct([
+    ...new Set(
+      [...featuredRows, ...discountRows, ...catalogRows].map(({ product }) => product.id),
+    ),
+  ]);
 
   return (
     <div>
@@ -144,16 +193,31 @@ export default async function HomePage() {
       {featuredRows.length > 0 ? (
         <section aria-labelledby="featured-heading" className="mx-auto max-w-6xl px-4 pt-10">
           <SectionHeading id="featured-heading">Produk Unggulan</SectionHeading>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {featuredRows.map(({ product, image }) => (
-              <ProductCard
-                key={product.slug}
-                product={product}
-                image={image}
-                sizes={sizeOptions.get(product.id) ?? []}
-              />
-            ))}
-          </div>
+          <ProductGrid rows={featuredRows} sizeOptions={sizeOptions} />
+        </section>
+      ) : null}
+
+      {discountRows.length > 0 ? (
+        <section
+          aria-labelledby="discount-heading"
+          data-testid="discount-section"
+          className="mx-auto max-w-6xl px-4 pt-10"
+        >
+          <SectionHeading
+            id="discount-heading"
+            action={
+              <Link
+                href="/produk?diskon=1"
+                data-testid="discount-see-all"
+                className="text-sm font-medium text-brand-orange-dark hover:text-brand-ink"
+              >
+                Lihat semua diskon
+              </Link>
+            }
+          >
+            Produk Diskon
+          </SectionHeading>
+          <ProductGrid rows={discountRows} sizeOptions={sizeOptions} />
         </section>
       ) : null}
 
@@ -176,16 +240,7 @@ export default async function HomePage() {
               Lihat semua produk
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {catalogRows.map(({ product, image }) => (
-              <ProductCard
-                key={product.slug}
-                product={product}
-                image={image}
-                sizes={sizeOptions.get(product.id) ?? []}
-              />
-            ))}
-          </div>
+          <ProductGrid rows={catalogRows} sizeOptions={sizeOptions} />
         </section>
       )}
     </div>

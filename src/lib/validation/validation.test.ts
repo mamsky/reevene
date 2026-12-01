@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productSchema } from "@/lib/validation/product";
+import { productCreateSchema, productSchema } from "@/lib/validation/product";
 import { categorySchema } from "@/lib/validation/category";
 import { bannerSchema } from "@/lib/validation/banner";
 import { pageSchema } from "@/lib/validation/page";
@@ -32,6 +32,63 @@ describe("productSchema", () => {
 
   it("rejects an empty name", () => {
     expect(productSchema.safeParse({ ...validProduct, name: "" }).success).toBe(false);
+  });
+
+  it("defaults to no discount when the fields are omitted", () => {
+    const parsed = productSchema.safeParse(validProduct);
+    expect(parsed.success && parsed.data.discountType).toBe("none");
+    expect(parsed.success && parsed.data.discountValue).toBe(0);
+  });
+
+  it("accepts a percentage discount", () => {
+    const parsed = productCreateSchema.safeParse({
+      ...validProduct,
+      discountType: "percent",
+      discountValue: 20,
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("accepts a nominal discount up to the price", () => {
+    expect(
+      productCreateSchema.safeParse({
+        ...validProduct,
+        discountType: "amount",
+        discountValue: validProduct.price,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a percentage discount over 100", () => {
+    const parsed = productCreateSchema.safeParse({
+      ...validProduct,
+      discountType: "percent",
+      discountValue: 101,
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual(["discountValue"]);
+  });
+
+  it("rejects a nominal discount larger than the price", () => {
+    const parsed = productCreateSchema.safeParse({
+      ...validProduct,
+      discountType: "amount",
+      discountValue: validProduct.price + 1,
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toContain("melebihi harga");
+  });
+
+  it("rejects an unknown discount type", () => {
+    expect(
+      productCreateSchema.safeParse({ ...validProduct, discountType: "bogus", discountValue: 5 }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a fractional discount value", () => {
+    expect(
+      productCreateSchema.safeParse({ ...validProduct, discountType: "percent", discountValue: 12.5 }).success,
+    ).toBe(false);
   });
 
   it("rejects a name over 120 characters", () => {

@@ -39,7 +39,8 @@ test.describe("public ordering", () => {
       page.getByTestId("stock-badge-in").or(page.getByTestId("stock-badge-out")).first(),
     ).toBeVisible();
 
-    await expect(page.locator("p").filter({ hasText: /^Rp/ }).first()).toBeVisible();
+    await expect(page.getByTestId("price-final").first()).toBeVisible();
+    await expect(page.getByTestId("price-final").first()).toContainText("Rp");
 
     const waLink = page.getByTestId("wa-order-link");
     await expect(waLink).toBeVisible();

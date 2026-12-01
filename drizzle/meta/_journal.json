@@ -71,6 +71,13 @@
       "when": 1795946950408,
       "tag": "0009_chunky_blindfold",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1796093423495,
+      "tag": "0010_natural_raider",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DISCOUNT_TYPES, validateDiscountInput } from "@/lib/discount";
 import { checkboxField, idSchema, slugSchema, sortOrderSchema } from "./shared";
 
 export const productSchema = z.object({
@@ -23,6 +24,13 @@ export const productSchema = z.object({
     .int("Stok harus bilangan bulat")
     .min(0, "Stok tidak boleh negatif")
     .max(1_000_000, "Stok maksimal 1.000.000"),
+  discountType: z.enum(DISCOUNT_TYPES).default("none"),
+  discountValue: z
+    .number()
+    .int("Nilai diskon harus bilangan bulat")
+    .min(0, "Nilai diskon tidak boleh negatif")
+    .max(1_000_000_000, "Nilai diskon maksimal Rp 1.000.000.000")
+    .default(0),
   categoryId: idSchema.nullable().default(null),
   isFeatured: checkboxField.default(false),
   isActive: checkboxField.default(true),
@@ -61,7 +69,40 @@ export const productVariantListSchema = z
     "Nama ukuran tidak boleh sama",
   );
 
-export const productCreateSchema = productSchema;
-export const productUpdateSchema = productSchema.partial().extend({ id: idSchema });
+/**
+ * `productSchema` deliberately stays refinement-free: Zod refuses `.partial()`
+ * on object schemas that carry refinements, and `productUpdateSchema` needs it.
+ * The cross-field discount rule therefore lives on the create/update schemas.
+ */
+function checkDiscount(
+  value: { price: number; discountType: string; discountValue: number },
+  ctx: z.RefinementCtx,
+): void {
+  const message = validateDiscountInput({
+    price: value.price,
+    discountType: value.discountType as ProductInput["discountType"],
+    discountValue: value.discountValue,
+  });
+  if (message) {
+    ctx.addIssue({ code: "custom", message, path: ["discountValue"] });
+  }
+}
+
+export const productCreateSchema = productSchema.superRefine(checkDiscount);
+export const productUpdateSchema = productSchema
+  .partial()
+  .extend({ id: idSchema })
+  .superRefine((value, ctx) => {
+    if (value.discountType === undefined && value.discountValue === undefined) return;
+    if (value.price === undefined) return;
+    checkDiscount(
+      {
+        price: value.price,
+        discountType: value.discountType ?? "none",
+        discountValue: value.discountValue ?? 0,
+      },
+      ctx,
+    );
+  });
 
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
