@@ -40,15 +40,23 @@ changed the schema, restore a backup (`scripts/restore-prod.sh`).
 bash scripts/deploy.sh
 ```
 
-1. Refuses to run unless `git status --porcelain` is empty — a deploy must
-   correspond to a commit you can check out again.
-2. `IMAGE_TAG=$(git rev-parse --short HEAD)`, so every image is traceable to a
+This is the whole routine deploy: `git pull` first, then run it.
+
+1. Refuses to run if any **tracked** file is modified — a deploy must
+   correspond to a commit you can check out again. Untracked files are allowed,
+   because hosts with their own reverse proxy keep `docker-compose.vps.yml`
+   and `backups/` beside the checkout and neither belongs in git.
+2. Picks up `docker-compose.vps.yml` automatically when present. That override
+   drops Caddy and publishes the app on a loopback port for hosts where nginx,
+   a Cloudflare tunnel or another proxy already owns ports 80/443. The file set
+   is exported as `COMPOSE_FILE`, so `migrate.sh` uses it too.
+3. `IMAGE_TAG=$(git rev-parse --short HEAD)`, so every image is traceable to a
    commit.
-3. Builds `reevee:$IMAGE_TAG`.
-4. Runs `scripts/migrate.sh` **before** starting the new container, so the
+4. Builds `reevee:$IMAGE_TAG`.
+5. Runs `scripts/migrate.sh` **before** starting the new container, so the
    schema is ready when the first request arrives.
-5. `docker compose up -d --remove-orphans`.
-6. Polls `/api/health` from inside the container for up to 60 seconds.
+6. `docker compose up -d --remove-orphans`.
+7. Polls `/api/health` from inside the container for up to 60 seconds.
 
 On a failed health check it prints the last 100 log lines and exits non-zero.
 It does **not** roll back on its own: a bad release is a human decision, and an
