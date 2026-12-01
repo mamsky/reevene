@@ -16,6 +16,12 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-docker compose -f docker-compose.prod.yml run --rm --no-deps \
+# Duplicated from deploy.sh on purpose: this script is runnable standalone, so it
+# cannot assume the caller exported COMPOSE_FILE.
+if [ -z "${COMPOSE_FILE:-}" ] && [ -f docker-compose.vps.yml ]; then
+  export COMPOSE_FILE="docker-compose.prod.yml:docker-compose.vps.yml"
+fi
+
+docker compose run --rm --no-deps \
   -e NODE_ENV=production \
   app node scripts/migrate.mjs
